@@ -21,7 +21,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v1
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v2
 
       - name: Auto-fetch Cookie Clicker web files
         if: steps.cache-www.outputs.cache-hit != 'true'
@@ -51,11 +51,23 @@ jobs:
       - name: Transpile JS to iOS 5 ES5 with Core-JS Polyfills
         if: steps.cache-www.outputs.cache-hit != 'true'
         run: |
-          npm install --no-save @babel/core @babel/cli @babel/preset-env core-js terser
+          npm install --no-save @babel/core @babel/cli @babel/preset-env core-js esbuild terser
+          cat << 'EOF' > babel.config.json
+          {
+            "presets": [
+              ["@babel/preset-env", {
+                "targets": { "ios": "5" },
+                "useBuiltIns": "usage",
+                "corejs": 3
+              }]
+            ]
+          }
+          EOF
           for f in www/*.js; do
-            npx babel "$f" --presets='[["@babel/preset-env",{"targets":{"ios":"5"},"useBuiltIns":"usage","corejs":3}]]' -o "$f.es5"
-            npx terser "$f.es5" -c -m -o "$f"
-            rm "$f.es5"
+            npx babel "$f" --config-file ./babel.config.json -o "$f.es5.js"
+            npx esbuild "$f.es5.js" --bundle --target=es5 --outfile="$f.bundled.js"
+            npx terser "$f.bundled.js" -c -m -o "$f"
+            rm "$f.es5.js" "$f.bundled.js"
           done
 
       - name: Setup Theos, Linux Toolchain, and iOS 9.3 SDK
