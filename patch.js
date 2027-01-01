@@ -8,6 +8,21 @@
     };
   }
 
+  function hookCookieTap() {
+    var targets = [document.getElementById('bigCookie'), document.getElementById('cookieAnchor')];
+    for (var i = 0; i < targets.length; i++) {
+      var el = targets[i];
+      if (el && !el._touchHooked) {
+        el._touchHooked = true;
+        el.addEventListener('touchstart', function(e) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (window.Game && Game.ClickCookie) Game.ClickCookie();
+        }, false);
+      }
+    }
+  }
+
   function applyLegacyPatches() {
     if (!window.Game || !Game.Init) {
       setTimeout(applyLegacyPatches, 50);
@@ -22,6 +37,7 @@
         window.location.href = 'cookie://error?' + encodeURIComponent('Game.Init crash: ' + e.message);
       }
       buildMobileTabs();
+      hookCookieTap();
     };
 
     var origWriteSave = Game.WriteSave;
@@ -33,13 +49,7 @@
       return res;
     };
 
-    var bigCookie = document.getElementById('bigCookie');
-    if (bigCookie) {
-      bigCookie.ontouchstart = function(e) {
-        e.preventDefault();
-        Game.ClickCookie();
-      };
-    }
+    hookCookieTap();
   }
 
   function buildMobileTabs() {
