@@ -1,4 +1,16 @@
 (function() {
+  // Watchdog: if loading screen is still up after 4 seconds, report exact Game state via UIAlertView
+  setTimeout(function() {
+    var loading = document.getElementById('loading');
+    if (loading && loading.style.display !== 'none') {
+      var info = 'typeof Game: ' + (typeof window.Game);
+      if (window.Game) {
+        info += '\nGame.ready: ' + Game.ready + '\nGame.sesame: ' + Game.sesame + '\nObjects: ' + (Game.ObjectsById ? Game.ObjectsById.length : 'none');
+      }
+      window.location.href = 'cookie://error?' + encodeURIComponent('Stuck on loading:\n' + info);
+    }
+  }, 4000);
+
   function applyLegacyPatches() {
     if (!window.Game || !Game.Init) {
       setTimeout(applyLegacyPatches, 100);
@@ -7,8 +19,11 @@
 
     var origInit = Game.Init;
     Game.Init = function() {
-      origInit.apply(this, arguments);
-      // Keep 256 MB RAM safe on A4 devices
+      try {
+        origInit.apply(this, arguments);
+      } catch (e) {
+        window.location.href = 'cookie://error?' + encodeURIComponent('Game.Init crash: ' + e.message);
+      }
       Game.prefs.fancy = 0;
       Game.prefs.particles = 0;
       Game.prefs.numbers = 0;
@@ -26,7 +41,6 @@
       return res;
     };
 
-    // Fast touch response on Big Cookie
     var bigCookie = document.getElementById('bigCookie');
     if (bigCookie) {
       bigCookie.ontouchstart = function(e) {
@@ -37,7 +51,8 @@
   }
 
   function buildMobileTabs() {
-    if (window.innerWidth >= 768) return; // Keep 3-column layout on iPad 1
+    if (window.innerWidth >= 768) return;
+    if (document.getElementById('mobileTabBar')) return;
     var bar = document.createElement('div');
     bar.id = 'mobileTabBar';
     bar.innerHTML =
