@@ -3,15 +3,6 @@
     return setTimeout(cb, 65);
   };
 
-  if (window.HTMLCanvasElement) {
-    var origGetContext = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function(type) {
-      if (this.width > 512) this.width = 512;
-      if (this.height > 512) this.height = 512;
-      return origGetContext.call(this, type);
-    };
-  }
-
   function sendNativeCommand(cmd) {
     if (!document.body) return;
     var iframe = document.createElement('iframe');
@@ -58,12 +49,22 @@
 
     var origInit = Game.Init;
     Game.Init = function() {
+      // Free heavy offscreen building row canvases on 256MB devices (iPod touch 4 / iPad 1)
+      if (Game.Objects) {
+        for (var i in Game.Objects) {
+          if (Game.Objects[i] && Game.Objects[i].canvas) {
+            Game.Objects[i].canvas.width = 1;
+            Game.Objects[i].canvas.height = 1;
+            Game.Objects[i].canvas = 0;
+          }
+        }
+      }
       try {
         origInit.apply(this, arguments);
       } catch (e) {
         sendNativeCommand('cookie://error?' + encodeURIComponent('Game.Init crash: ' + e.message));
       }
-      Game.fps = 18;
+      Game.fps = 20;
       buildMobileTabs();
     };
 
