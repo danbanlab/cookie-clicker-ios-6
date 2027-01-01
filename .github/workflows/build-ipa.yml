@@ -21,7 +21,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v4
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v5
 
       - name: Auto-fetch Cookie Clicker web files
         if: steps.cache-www.outputs.cache-hit != 'true'
@@ -39,19 +39,26 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Transpile JS to iOS 5 ES5 without hiding globals
+      - name: Transpile JS to iOS 5 ES5 with Lightweight Polyfills
         if: steps.cache-www.outputs.cache-hit != 'true'
         run: |
-          npm install --no-save @babel/core @babel/cli @babel/preset-env core-js esbuild terser
-          cat << 'EOF' > poly_entry.js
-          import 'core-js/stable';
+          npm install --no-save @babel/core @babel/cli @babel/preset-env terser
+          cat << 'EOF' > www/polyfill.js
           window.requestAnimationFrame = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function(cb){ return setTimeout(cb, 1000/20); };
+          window.cancelAnimationFrame = window.cancelAnimationFrame || window.webkitCancelAnimationFrame || clearTimeout;
+          if (!Array.prototype.includes) { Array.prototype.includes = function(s, i) { return this.indexOf(s, i) !== -1; }; }
+          if (!Array.from) { Array.from = function(a) { return Array.prototype.slice.call(a); }; }
+          if (!String.prototype.includes) { String.prototype.includes = function(s, i) { return this.indexOf(s, i) !== -1; }; }
+          if (!String.prototype.startsWith) { String.prototype.startsWith = function(s, i) { i = i || 0; return this.substr(i, s.length) === s; }; }
+          if (!String.prototype.endsWith) { String.prototype.endsWith = function(s, l) { if (l === undefined || l > this.length) l = this.length; return this.substring(l - s.length, l) === s; }; }
+          if (!Object.assign) { Object.assign = function(t) { for (var i = 1; i < arguments.length; i++) { var s = arguments[i]; for (var k in s) { if (Object.prototype.hasOwnProperty.call(s, k)) t[k] = s[k]; } } return t; }; }
+          if (!Math.trunc) { Math.trunc = function(v) { return v < 0 ? Math.ceil(v) : Math.floor(v); }; }
+          if (!Number.isNaN) { Number.isNaN = function(v) { return typeof v === 'number' && isNaN(v); }; }
           window.onerror = function(msg, url, line) {
             var file = (url || '').split('/').pop();
             window.location.href = 'cookie://error?' + encodeURIComponent(msg + '\n(' + file + ':' + line + ')');
           };
           EOF
-          npx esbuild poly_entry.js --bundle --target=es5 --outfile=www/polyfill.js
           cat << 'EOF' > babel.config.json
           {
             "presets": [
@@ -82,7 +89,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v4
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v5
 
       - name: Restore cached Theos + SDK
         id: cache-theos
