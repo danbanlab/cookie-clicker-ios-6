@@ -84,16 +84,31 @@ jobs:
           path: www
           key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v4
 
-      - name: Install Theos and Linux Toolchain via Official Installer
+      - name: Restore cached Theos + SDK
+        id: cache-theos
+        uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/theos
+          key: theos-ubuntu22-ios93-v1
+
+      - name: Install Theos, Linux Toolchain, and iOS 9.3 SDK
+        if: steps.cache-theos.outputs.cache-hit != 'true'
         run: |
           HOST="https://github.com"
-          git clone --depth 1 "${HOST}/theos/theos.git" /tmp/theos-repo
-          THEOS=/home/runner/theos bash /tmp/theos-repo/bin/install-theos
-          rm -rf /tmp/theos-repo
+          git clone --recursive "${HOST}/theos/theos.git" /home/runner/theos
+          mkdir -p /home/runner/theos/sdks
           curl -fSL "${HOST}/theos/sdks/archive/refs/heads/master.zip" -o sdks.zip
           unzip -q sdks.zip
           cp -rn sdks-master/iPhoneOS9.3.sdk /home/runner/theos/sdks/
           rm -rf sdks.zip sdks-master
+          THEOS=/home/runner/theos bash /home/runner/theos/bin/install-theos
+
+      - name: Save Theos + SDK to cache
+        if: steps.cache-theos.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /home/runner/theos
+          key: theos-ubuntu22-ios93-v1
 
       - name: Compile Universal armv7 App
         env:
