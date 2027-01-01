@@ -14,7 +14,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y zip unzip curl git fakeroot clang make perl python3 xz-utils imagemagick
+          sudo apt-get install -y zip unzip curl git fakeroot clang make perl python3 xz-utils
 
       - name: Restore cached www/ folder
         id: cache-www
@@ -178,26 +178,41 @@ jobs:
           rm -rf Resources
           make stage FINALPACKAGE=1
 
-      - name: Create Valid Unsigned IPA & Add Opaque PNG24 Icons
+      - name: Create Valid Unsigned IPA & Copy Pre-Converted Icons
         run: |
           mkdir -p Payload
           cp -r .theos/_/Applications/CookieClicker.app Payload/
-          cp Info.plist Payload/CookieClicker.app/Info.plist
-          P="http://"
-          DTD="${P}apple.com"
-          if ! grep -q "DOCTYPE plist" Payload/CookieClicker.app/Info.plist; then
-            sed -i "s|<plist version=\"1.0\">|<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"${DTD}\">\n<plist version=\"1.0\">|" Payload/CookieClicker.app/Info.plist
-          fi
+          python3 - << 'EOF'
+          import plistlib
+          plist = {
+              "CFBundleDevelopmentRegion": "en",
+              "CFBundleDisplayName": "Cookie Clicker",
+              "CFBundleExecutable": "CookieClicker",
+              "CFBundleIdentifier": "com.legacyios.cookieclicker",
+              "CFBundleInfoDictionaryVersion": "6.0",
+              "CFBundleName": "CookieClicker",
+              "CFBundlePackageType": "APPL",
+              "CFBundleShortVersionString": "2.052",
+              "CFBundleSupportedPlatforms": ["iPhoneOS"],
+              "CFBundleVersion": "1.0",
+              "LSRequiresIPhoneOS": True,
+              "MinimumOSVersion": "5.0",
+              "UIDeviceFamily": [1, 2],
+              "UIFileSharingEnabled": True,
+              "UIStatusBarHidden": True,
+              "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"],
+              "UISupportedInterfaceOrientations~ipad": [
+                  "UIInterfaceOrientationLandscapeLeft",
+                  "UIInterfaceOrientationLandscapeRight"
+              ]
+          }
+          with open("Payload/CookieClicker.app/Info.plist", "wb") as f:
+              plistlib.dump(plist, f)
+          EOF
           mkdir -p Payload/CookieClicker.app/www
           cp -r www/* Payload/CookieClicker.app/www/
-          if [ -f icon.png ]; then
-            convert icon.png -resize 57x57! -background black -alpha remove -alpha off PNG24:Payload/CookieClicker.app/Icon.png
-            convert icon.png -resize 114x114! -background black -alpha remove -alpha off PNG24:Payload/CookieClicker.app/Icon@2x.png
-            convert icon.png -resize 72x72! -background black -alpha remove -alpha off PNG24:Payload/CookieClicker.app/Icon-72.png
-            convert icon.png -resize 144x144! -background black -alpha remove -alpha off PNG24:Payload/CookieClicker.app/Icon-72@2x.png
-          fi
+          cp Icon.png Icon@2x.png Icon-72.png Icon-72@2x.png Payload/CookieClicker.app/
           chmod +x Payload/CookieClicker.app/CookieClicker
-          python3 -c "import plistlib; plistlib.load(open('Payload/CookieClicker.app/Info.plist','rb')); print('PLIST VALID')"
           ls -la Payload/CookieClicker.app/
           zip -r9 CookieClicker-Universal-iOS5-6.ipa Payload/
 
