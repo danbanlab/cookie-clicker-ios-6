@@ -1,0 +1,399 @@
+name: Update Project Files
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Write updated main.m
+        run: |
+          cat << 'EOF' > main.m
+          #import <UIKit/UIKit.h>
+          #import <AVFoundation/AVFoundation.h>
+
+          @interface CookieViewController : UIViewController <UIWebViewDelegate, AVAudioPlayerDelegate>
+          @property (nonatomic, strong) UIWebView *webView;
+          @property (nonatomic, strong) AVAudioPlayer *bgmPlayer;
+          @property (nonatomic, strong) NSArray *musicTracks;
+          @property (nonatomic, assign) NSInteger currentTrackIndex;
+          @end
+
+          @implementation CookieViewController
+
+          - (void)viewDidLoad {
+              [super viewDidLoad];
+              self.view.backgroundColor = [UIColor blackColor];
+
+              [[NSURLCache sharedURLCache] setMemoryCapacity:0];
+              [[NSURLCache sharedURLCache] setDiskCapacity:0];
+
+              self.webView = [[UIWebView alloc] initWithFrame:self.view.bounds];
+              self.webView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+              self.webView.delegate = self;
+              self.webView.scrollView.bounces = NO;
+              self.webView.scrollView.scrollEnabled = NO;
+              self.webView.scalesPageToFit = NO;
+              [self.view addSubview:self.webView];
+
+              NSString *htmlPath = [[NSBundle mainBundle] pathForResource:@"index" ofType:@"html" inDirectory:@"www"];
+              NSURL *fileURL = [NSURL fileURLWithPath:htmlPath];
+              [self.webView loadRequest:[NSURLRequest requestWithURL:fileURL]];
+
+              [self setupMusicFolderAndPlay];
+          }
+
+          - (void)didReceiveMemoryWarning {
+              [super didReceiveMemoryWarning];
+              [[NSURLCache sharedURLCache] removeAllCachedResponses];
+          }
+
+          - (void)appendErrorLog:(NSString *)text {
+              NSArray *paths = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES);
+              NSString *logPath = [[paths firstObject] stringByAppendingPathComponent:@"error_log.txt"];
+              NSString *entry = [NSString stringWithFormat:@"[%@] %@\n----------------------------------------\n", [NSDate date], text];
+              NSFileHandle *fh = [NSFileHandle fileHandleForWritingAtPath:logPath];
+              if (fh) {
+                  [fh seekToEndOfFile];
+                  [fh writeData:[entry dataUsingEncoding:NSUTF8StringEncoding]];
+                  [fh closeFile];
+              } else {
+                  [entry writeToFile:logPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
+              }
+          }
+
+          - (void)setupMusicFolderAndPlay {
+              NSArray *paths = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES);
+              NSString *musicDir = [[paths firstObject] stringByAppendingPathComponent:@"Music"];
+              NSFileManager *fm = [NSFileManager defaultManager];
+
+              if (![fm fileExistsAtPath:musicDir]) {
+                  [fm createDirectoryAtPath:musicDir withIntermediateDirectories:YES attributes:nil error:nil];
+              }
+
+              NSArray *files = [fm contentsOfDirectoryAtPath:musicDir error:nil];
+              NSMutableArray *tracks = [NSMutableArray array];
+              for (NSString *file in files) {
+                  NSString *ext = [[file pathExtension] lowercaseString];
+                  if ([ext isEqualToString:@"mp3"] || [ext isEqualToString:@"m4a"]) {
+                      [tracks addObject:[musicDir stringByAppendingPathComponent:file]];
+                  }
+              }
+
+              self.musicTracks = tracks;
+              if (self.musicTracks.count > 0 && !self.bgmPlayer.isPlaying) {
+                  self.currentTrackIndex = 0;
+                  [self playTrackAtIndex:0];
+              }
+          }
+
+          - (void)playTrackAtIndex:(NSInteger)index {
+              if (self.musicTracks.count == 0) return;
+              NSURL *trackURL = [NSURL fileURLWithPath:self.musicTracks[index]];
+              self.bgmPlayer = [[AVAudioPlayer alloc] initWithContentsOfURL:trackURL error:nil];
+              self.bgmPlayer.delegate = self;
+              self.bgmPlayer.volume = 0.6;
+              [self.bgmPlayer prepareToPlay];
+              [self.bgmPlayer play];
+          }
+
+          - (void)audioPlayerDidFinishPlaying:(AVAudioPlayer *)player successfully:(BOOL)flag {
+              if (self.musicTracks.count == 0) return;
+              self.currentTrackIndex = (self.currentTrackIndex + 1) % self.musicTracks.count;
+              [self playTrackAtIndex:self.currentTrackIndex];
+          }
+
+          - (BOOL)webView:(UIWebView *)webView shouldStartLoadWithRequest:(NSURLRequest *)request navigationType:(UIWebViewNavigationType)navigationType {
+              NSURL *url = [request URL];
+              if ([[url scheme] isEqualToString:@"cookie"]) {
+                  NSString *host = [url host];
+                  if ([host isEqualToString:@"save"]) {
+                      NSString *saveData = [webView stringByEvaluatingJavaScriptFromString:@"Game.WriteSave(1)"];
+                      if (saveData && saveData.length > 0) {
+                          [[NSUserDefaults standardUserDefaults] setObject:saveData forKey:@"CC_SaveData"];
+                          [[NSUserDefaults standardUserDefaults] synchronize];
+                      }
+                  } else if ([host isEqualToString:@"volume"]) {
+                      NSString *query = [url query];
+                      if ([query hasPrefix:@"v="]) {
+                          float vol = [[query substringFromIndex:2] floatValue];
+                          self.bgmPlayer.volume = vol;
+                      }
+                  } else if ([host isEqualToString:@"nexttrack"]) {
+                      if (self.musicTracks.count > 0) {
+                          self.currentTrackIndex = (self.currentTrackIndex + 1) % self.musicTracks.count;
+                          [self playTrackAtIndex:self.currentTrackIndex];
+                      }
+                  } else if ([host isEqualToString:@"error"]) {
+                      NSString *rawMsg = [[url query] stringByReplacingPercentEscapesUsingEncoding:NSUTF8StringEncoding];
+                      if (!rawMsg) rawMsg = @"Unknown JavaScript Error";
+                      [self appendErrorLog:rawMsg];
+                      NSString *shortMsg = rawMsg.length > 350 ? [[rawMsg substringToIndex:350] stringByAppendingString:@"\n...(full log in Documents/error_log.txt)"] : rawMsg;
+                      UIAlertView *alert = [[UIAlertView alloc] initWithTitle:@"Cookie Clicker JS Error"
+                                                                      message:shortMsg
+                                                                     delegate:nil
+                                                            cancelButtonTitle:@"OK"
+                                                            otherButtonTitles:nil];
+                      [alert show];
+                  }
+                  return NO;
+              }
+              return YES;
+          }
+
+          - (void)webViewDidFinishLoad:(UIWebView *)webView {
+              NSString *saved = [[NSUserDefaults standardUserDefaults] stringForKey:@"CC_SaveData"];
+              if (saved && saved.length > 0) {
+                  NSString *js = [NSString stringWithFormat:@"if(window.Game && Game.LoadSave){ Game.LoadSave('%@'); }", saved];
+                  [webView stringByEvaluatingJavaScriptFromString:js];
+              }
+              NSString *trackName = self.musicTracks.count > 0
+                  ? [[self.musicTracks[self.currentTrackIndex] lastPathComponent] stringByReplacingOccurrencesOfString:@"'" withString:@""]
+                  : @"None (Drop .mp3 files in Documents/Music/)";
+              NSString *statusJS = [NSString stringWithFormat:@"window.NativeMusicStatus = '%@';", trackName];
+              [webView stringByEvaluatingJavaScriptFromString:statusJS];
+          }
+
+          - (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)interfaceOrientation {
+              return (interfaceOrientation != UIInterfaceOrientationPortraitUpsideDown);
+          }
+
+          - (NSUInteger)supportedInterfaceOrientations {
+              return UIInterfaceOrientationMaskAllButUpsideDown;
+          }
+
+          @end
+
+          @interface AppDelegate : UIResponder <UIApplicationDelegate>
+          @property (nonatomic, strong) UIWindow *window;
+          @property (nonatomic, strong) CookieViewController *vc;
+          @end
+
+          @implementation AppDelegate
+          - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
+              [[UIApplication sharedApplication] setStatusBarHidden:YES];
+              self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
+              self.vc = [[CookieViewController alloc] init];
+              self.vc.wantsFullScreenLayout = YES;
+              self.window.rootViewController = self.vc;
+              [self.window makeKeyAndVisible];
+              return YES;
+          }
+
+          - (void)applicationDidBecomeActive:(UIApplication *)application {
+              [self.vc setupMusicFolderAndPlay];
+          }
+          @end
+
+          int main(int argc, char *argv[]) {
+              @autoreleasepool {
+                  return UIApplicationMain(argc, argv, nil, NSStringFromClass([AppDelegate class]));
+              }
+          }
+          EOF
+
+      - name: Write updated mobile.css
+        run: |
+          cat << 'EOF' > mobile.css
+          * {
+            -webkit-tap-highlight-color: rgba(0,0,0,0);
+            -webkit-touch-callout: none;
+          }
+
+          html, body {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+          }
+
+          #topBar, #support, .adPlaceholder {
+            display: none !important;
+          }
+
+          /* Portrait Mode (iPod touch / iPhone / iPad upright) */
+          @media screen and (orientation: portrait) {
+            #wrapper, #game {
+              position: absolute !important;
+              top: 0 !important;
+              left: 0 !important;
+              right: 0 !important;
+              bottom: 0 !important;
+              width: 100% !important;
+              height: 100% !important;
+              overflow: hidden !important;
+            }
+            #sectionLeft, #sectionMiddle, #sectionRight {
+              position: absolute !important;
+              top: 0 !important;
+              left: 0 !important;
+              right: 0 !important;
+              bottom: 44px !important;
+              width: 100% !important;
+              height: auto !important;
+              overflow-y: auto !important;
+              -webkit-overflow-scrolling: touch;
+              display: none;
+            }
+            body.tab-left #sectionLeft { display: block !important; }
+            body.tab-right #sectionRight { display: block !important; }
+            body.tab-center #sectionMiddle { display: block !important; }
+
+            #mobileTabBar {
+              position: absolute;
+              bottom: 0;
+              left: 0;
+              right: 0;
+              width: 100%;
+              height: 44px;
+              background: #1a1a1a;
+              border-top: 2px solid #444;
+              display: -webkit-box;
+              display: flex;
+              z-index: 99999;
+            }
+            #mobileTabBar button {
+              display: block;
+              width: 33.33%;
+              -webkit-box-flex: 1;
+              flex: 1;
+              height: 44px;
+              margin: 0;
+              padding: 0;
+              background: #2b2b2b;
+              color: #fff;
+              border: none;
+              border-right: 1px solid #444;
+              font-size: 14px;
+              font-weight: bold;
+            }
+          }
+
+          /* Landscape Mode (Home button Left or Right on iPod touch, iPhone, or iPad) */
+          @media screen and (orientation: landscape) {
+            #mobileTabBar {
+              display: none !important;
+            }
+            #game {
+              top: 0 !important;
+            }
+          }
+          EOF
+
+      - name: Write updated patch.js
+        run: |
+          cat << 'EOF' > patch.js
+          (function() {
+            if (window.HTMLCanvasElement) {
+              var origGetContext = HTMLCanvasElement.prototype.getContext;
+              HTMLCanvasElement.prototype.getContext = function(type) {
+                if (this.width > 512) this.width = 512;
+                if (this.height > 512) this.height = 512;
+                return origGetContext.call(this, type);
+              };
+            }
+
+            function applyLegacyPatches() {
+              if (!window.Game || !Game.Init) {
+                setTimeout(applyLegacyPatches, 50);
+                return;
+              }
+
+              var origInit = Game.Init;
+              Game.Init = function() {
+                try {
+                  origInit.apply(this, arguments);
+                } catch (e) {
+                  window.location.href = 'cookie://error?' + encodeURIComponent('Game.Init crash: ' + e.message);
+                }
+                buildMobileTabs();
+              };
+
+              var origWriteSave = Game.WriteSave;
+              Game.WriteSave = function(exporting) {
+                var res = origWriteSave.apply(this, arguments);
+                if (!exporting) {
+                  window.location.href = 'cookie://save';
+                }
+                return res;
+              };
+
+              var bigCookie = document.getElementById('bigCookie');
+              if (bigCookie) {
+                bigCookie.ontouchstart = function(e) {
+                  e.preventDefault();
+                  Game.ClickCookie();
+                };
+              }
+            }
+
+            function buildMobileTabs() {
+              if (document.getElementById('mobileTabBar')) return;
+              var bar = document.createElement('div');
+              bar.id = 'mobileTabBar';
+              bar.innerHTML =
+                '<button onclick="setMobileTab(\'left\')">Cookie</button>' +
+                '<button onclick="setMobileTab(\'right\')">Store</button>' +
+                '<button onclick="setMobileTab(\'center\')">Stats/Opts</button>';
+              document.body.appendChild(bar);
+              window.setMobileTab = function(tab) {
+                document.body.classList.remove('tab-left');
+                document.body.classList.remove('tab-right');
+                document.body.classList.remove('tab-center');
+                document.body.classList.add('tab-' + tab);
+              };
+              window.setMobileTab('left');
+            }
+
+            window.addEventListener('orientationchange', function() {
+              buildMobileTabs();
+              if (window.Game && Game.CalculateGains) Game.CalculateGains();
+            });
+
+            applyLegacyPatches();
+          })();
+          EOF
+
+      - name: Update UISupportedInterfaceOrientations in build-ipa.yml
+        run: |
+          python3 - << 'EOF'
+          with open(".github/workflows/build-ipa.yml", "r") as f:
+              txt = f.read()
+          old_block = '''              "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"],
+              "UISupportedInterfaceOrientations~ipad": [
+                  "UIInterfaceOrientationLandscapeLeft",
+                  "UIInterfaceOrientationLandscapeRight"
+              ]'''
+          new_block = '''              "UISupportedInterfaceOrientations": [
+                  "UIInterfaceOrientationPortrait",
+                  "UIInterfaceOrientationLandscapeLeft",
+                  "UIInterfaceOrientationLandscapeRight"
+              ],
+              "UISupportedInterfaceOrientations~ipad": [
+                  "UIInterfaceOrientationPortrait",
+                  "UIInterfaceOrientationLandscapeLeft",
+                  "UIInterfaceOrientationLandscapeRight"
+              ]'''
+          if old_block in txt:
+              txt = txt.replace(old_block, new_block)
+              with open(".github/workflows/build-ipa.yml", "w") as f:
+                  f.write(txt)
+          EOF
+
+      - name: Commit updated files to repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@github.com"
+          git add main.m mobile.css patch.js .github/workflows/build-ipa.yml
+          git commit -m "Add all-orientation rotation and 256MB canvas RAM cap"
+          git push
