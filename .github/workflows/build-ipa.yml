@@ -21,7 +21,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v22
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v24
 
       - name: Auto-fetch Cookie Clicker web files
         if: steps.cache-www.outputs.cache-hit != 'true'
@@ -46,6 +46,12 @@ jobs:
         run: |
           npm install --no-save @babel/core @babel/cli @babel/preset-env
           cat << 'EOF' > www/polyfill.js
+          window.bind = function(scope, fn) {
+            var use = function() { return fn.apply(scope, arguments); };
+            use.scope = scope;
+            use.method = fn;
+            return use;
+          };
           window.requestAnimationFrame = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function(cb){ return setTimeout(cb, 1000/20); };
           window.cancelAnimationFrame = window.cancelAnimationFrame || window.webkitCancelAnimationFrame || clearTimeout;
           if (!window.performance) window.performance = {};
@@ -192,7 +198,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v22
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v24
 
       - name: Restore cached Theos + SDK
         id: cache-theos
