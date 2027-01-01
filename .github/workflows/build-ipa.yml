@@ -21,7 +21,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v13
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v14
 
       - name: Auto-fetch Cookie Clicker web files
         if: steps.cache-www.outputs.cache-hit != 'true'
@@ -40,7 +40,7 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Transpile JS to iOS 5 ES5 with Polyfills & Exact Line Inspector
+      - name: Transpile JS to iOS 5 ES5 with Polyfills
         if: steps.cache-www.outputs.cache-hit != 'true'
         run: |
           npm install --no-save @babel/core @babel/cli @babel/preset-env
@@ -114,20 +114,21 @@ jobs:
             mv "$f.es5.js" "$f"
           done
 
-      - name: Inject polyfills, mobile CSS, viewport lock, and native bridges
+      - name: Inject polyfills, mobile CSS, viewport lock, and native bridges (case-insensitive)
         if: steps.cache-www.outputs.cache-hit != 'true'
         run: |
           cp mobile.css www/mobile.css
           cp patch.js www/patch.js
-          sed -i 's|</head>|<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><link rel="stylesheet" href="mobile.css"><script src="polyfill.js"></script></head>|' www/index.html
-          sed -i 's|</body>|<script src="patch.js"></script></body>|' www/index.html
+          sed -i 's|<head>|<head><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><link rel="stylesheet" href="mobile.css"><script src="polyfill.js"></script>|I' www/index.html
+          sed -i 's|</body>|<script src="patch.js"></script></body>|I' www/index.html
+          grep -i "polyfill.js" www/index.html
 
       - name: Save transpiled www/ folder to cache
         if: steps.cache-www.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v13
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v14
 
       - name: Restore cached Theos + SDK
         id: cache-theos
