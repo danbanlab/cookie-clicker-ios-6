@@ -21,7 +21,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v2
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v4
 
       - name: Auto-fetch Cookie Clicker web files
         if: steps.cache-www.outputs.cache-hit != 'true'
@@ -33,49 +33,56 @@ jobs:
           rm -f www/showads.js www/dungeons.js www/DungeonGen.js www/excanvas.compiled.js
           rm -f www/img/patreon.png www/img/discord.png www/img/steam.png
 
-      - name: Inject polyfills, mobile CSS, viewport lock, and native bridges
-        if: steps.cache-www.outputs.cache-hit != 'true'
-        run: |
-          cp mobile.css www/mobile.css
-          cp patch.js www/patch.js
-          printf 'window.requestAnimationFrame=window.requestAnimationFrame||window.webkitRequestAnimationFrame||function(cb){return setTimeout(cb,1000/20);};\n' > www/polyfill.js
-          sed -i 's|</head>|<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><link rel="stylesheet" href="mobile.css"><script src="polyfill.js"></script></head>|' www/index.html
-          sed -i 's|</body>|<script src="patch.js"></script></body>|' www/index.html
-
       - name: Setup Node.js
         if: steps.cache-www.outputs.cache-hit != 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Transpile JS to iOS 5 ES5 with Core-JS Polyfills
+      - name: Transpile JS to iOS 5 ES5 without hiding globals
         if: steps.cache-www.outputs.cache-hit != 'true'
         run: |
           npm install --no-save @babel/core @babel/cli @babel/preset-env core-js esbuild terser
+          cat << 'EOF' > poly_entry.js
+          import 'core-js/stable';
+          window.requestAnimationFrame = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function(cb){ return setTimeout(cb, 1000/20); };
+          window.onerror = function(msg, url, line) {
+            var file = (url || '').split('/').pop();
+            window.location.href = 'cookie://error?' + encodeURIComponent(msg + '\n(' + file + ':' + line + ')');
+          };
+          EOF
+          npx esbuild poly_entry.js --bundle --target=es5 --outfile=www/polyfill.js
           cat << 'EOF' > babel.config.json
           {
             "presets": [
               ["@babel/preset-env", {
                 "targets": { "ios": "5" },
-                "useBuiltIns": "usage",
-                "corejs": 3
+                "modules": false
               }]
             ]
           }
           EOF
           for f in www/*.js; do
+            [ "$f" = "www/polyfill.js" ] && continue
             npx babel "$f" --config-file ./babel.config.json -o "$f.es5.js"
-            npx esbuild "$f.es5.js" --bundle --target=es5 --outfile="$f.bundled.js"
-            npx terser "$f.bundled.js" -c -m -o "$f"
-            rm "$f.es5.js" "$f.bundled.js"
+            npx terser "$f.es5.js" -c -m -o "$f"
+            rm "$f.es5.js"
           done
+
+      - name: Inject polyfills, mobile CSS, viewport lock, and native bridges
+        if: steps.cache-www.outputs.cache-hit != 'true'
+        run: |
+          cp mobile.css www/mobile.css
+          cp patch.js www/patch.js
+          sed -i 's|</head>|<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><link rel="stylesheet" href="mobile.css"><script src="polyfill.js"></script></head>|' www/index.html
+          sed -i 's|</body>|<script src="patch.js"></script></body>|' www/index.html
 
       - name: Save transpiled www/ folder to cache
         if: steps.cache-www.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v2
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v4
 
       - name: Install Theos and Linux Toolchain via Official Installer
         run: |
@@ -103,7 +110,6 @@ jobs:
           cp -r .theos/_/Applications/CookieClicker.app Payload/
           cp Info.plist Payload/CookieClicker.app/Info.plist
           chmod +x Payload/CookieClicker.app/CookieClicker
-          ls -la Payload/CookieClicker.app/
           zip -r9 CookieClicker-Universal-iOS5-6.ipa Payload/
 
       - name: Upload IPA Artifact
