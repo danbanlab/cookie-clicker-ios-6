@@ -5,7 +5,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     steps:
       - name: Checkout wrapper repo
@@ -79,7 +79,7 @@ jobs:
 
       - name: Install Theos and Linux Toolchain via Official Installer
         run: |
-          RAW="https://raw.githubusercontent.com"
+          RAW="https://githubusercontent.com"
           HOST="https://github.com"
           THEOS=/home/runner/theos bash -c "$(curl -fsSL ${RAW}/theos/theos/master/bin/install-theos)"
           curl -fSL "${HOST}/theos/sdks/archive/refs/heads/master.zip" -o sdks.zip
