@@ -1,0 +1,80 @@
+name: Build Universal Cookie Clicker IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout wrapper repo
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zip unzip curl git fakeroot ldid clang
+
+      - name: Auto-fetch Cookie Clicker web files
+        run: |
+          HOST="https://github.com"
+          git clone --depth 1 "${HOST}/ozh/cookieclicker.git" cc_src
+          mkdir -p www
+          cp -r cc_src/index.html cc_src/style.css cc_src/*.js cc_src/img cc_src/snd www/
+          rm -f www/showads.js www/dungeons.js www/DungeonGen.js www/excanvas.compiled.js
+          rm -f www/img/patreon.png www/img/discord.png www/img/steam.png
+
+      - name: Inject polyfills, mobile CSS, viewport lock, and native bridges
+        run: |
+          cp mobile.css www/mobile.css
+          cp patch.js www/patch.js
+          printf 'window.requestAnimationFrame=window.requestAnimationFrame||window.webkitRequestAnimationFrame||function(cb){return setTimeout(cb,1000/20);};\n' > www/polyfill.js
+          sed -i 's|</head>|<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><link rel="stylesheet" href="mobile.css"><script src="polyfill.js"></script></head>|' www/index.html
+          sed -i 's|</body>|<script src="patch.js"></script></body>|' www/index.html
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Transpile JS to iOS 5 ES5 with Core-JS Polyfills
+        run: |
+          npm install --no-save @babel/core @babel/cli @babel/preset-env core-js terser
+          for f in www/*.js; do
+            npx babel "$f" --presets='[["@babel/preset-env",{"targets":{"ios":"5"},"useBuiltIns":"usage","corejs":3}]]' -o "$f.es5"
+            npx terser "$f.es5" -c -m -o "$f"
+            rm "$f.es5"
+          done
+
+      - name: Setup Theos, Linux Toolchain, and iOS 9.3 SDK
+        run: |
+          HOST="https://github.com"
+          git clone --recursive "${HOST}/theos/theos.git" ~/theos
+          mkdir -p ~/theos/toolchain/linux/iphone ~/theos/sdks
+          curl -sL "${HOST}/sbingner/llvm-project/releases/latest/download/linux-x86_64-clang.tar.xz" | tar -xJ -C ~/theos/toolchain/linux/iphone
+          curl -sL "${HOST}/theos/sdks/archive/refs/heads/master.zip" -o sdks.zip
+          unzip -q sdks.zip
+          cp -r sdks-master/iPhoneOS9.3.sdk ~/theos/sdks/
+          rm -rf sdks.zip sdks-master
+
+      - name: Compile Universal armv7 App
+        env:
+          THEOS: /home/runner/theos
+        run: |
+          mkdir -p Resources/www
+          cp -r www/* Resources/www/
+          make package FINALPACKAGE=1
+
+      - name: Create Unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -r .theos/_/Applications/CookieClicker.app Payload/
+          zip -r9 CookieClicker-Universal-iOS5-6.ipa Payload/
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CookieClicker-Universal-iOS5-6
+          path: CookieClicker-Universal-iOS5-6.ipa
+
