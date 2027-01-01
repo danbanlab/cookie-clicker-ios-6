@@ -1,0 +1,41 @@
+name: Pre-Convert App Icons
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  make-icons:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate standard sRGB iOS 5/6 icons
+        run: |
+          pip install pillow
+          python3 - << 'EOF'
+          from PIL import Image
+          im = Image.open("icon.png").convert("RGB")
+          sizes = {
+              "Icon.png": (57, 57),
+              "Icon@2x.png": (114, 114),
+              "Icon-72.png": (72, 72),
+              "Icon-72@2x.png": (144, 144),
+          }
+          for name, sz in sizes.items():
+              out = im.resize(sz, Image.LANCZOS)
+              out.save(name, format="PNG", optimize=True)
+          EOF
+
+      - name: Commit pre-converted icons to repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@github.com"
+          git add Icon.png Icon@2x.png Icon-72.png Icon-72@2x.png
+          git commit -m "Add pre-converted iOS 5/6 app icons"
+          git push
+
