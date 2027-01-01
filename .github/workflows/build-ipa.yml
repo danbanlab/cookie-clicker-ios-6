@@ -156,28 +156,28 @@ jobs:
           path: /home/runner/theos
           key: theos-ubuntu22-ios93-v1
 
-      - name: Compile Universal armv7 App & Generate App Icons
+      - name: Compile Universal armv7 App
         env:
           THEOS: /home/runner/theos
         run: |
+          rm -rf Resources
           mkdir -p Resources/www
           cp -r www/* Resources/www/
-          cp Info.plist Resources/Info.plist
-          if [ -f icon.png ]; then
-            convert icon.png -resize 57x57 Resources/Icon.png
-            convert icon.png -resize 114x114 Resources/Icon@2x.png
-            convert icon.png -resize 72x72 Resources/Icon-72.png
-            convert icon.png -resize 144x144 Resources/Icon-72@2x.png
-          fi
           make stage FINALPACKAGE=1
 
-      - name: Create Valid Unsigned IPA
+      - name: Create Valid Unsigned IPA & Add Icons
         run: |
           mkdir -p Payload
           cp -r .theos/_/Applications/CookieClicker.app Payload/
           cp Info.plist Payload/CookieClicker.app/Info.plist
-          cp Resources/Icon*.png Payload/CookieClicker.app/ 2>/dev/null || true
+          if [ -f icon.png ]; then
+            convert icon.png -resize 57x57 Payload/CookieClicker.app/Icon.png
+            convert icon.png -resize 114x114 Payload/CookieClicker.app/Icon@2x.png
+            convert icon.png -resize 72x72 Payload/CookieClicker.app/Icon-72.png
+            convert icon.png -resize 144x144 Payload/CookieClicker.app/Icon-72@2x.png
+          fi
           chmod +x Payload/CookieClicker.app/CookieClicker
+          python3 -c "import plistlib; plistlib.load(open('Payload/CookieClicker.app/Info.plist','rb')); print('PLIST VALID')"
           ls -la Payload/CookieClicker.app/
           zip -r9 CookieClicker-Universal-iOS5-6.ipa Payload/
 
