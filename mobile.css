@@ -12,8 +12,12 @@ html, body {
   overflow: hidden;
 }
 
-/* iPod touch 4 / iPhone Portrait Mode (< 768px) */
-@media screen and (max-width: 767px) {
+#topBar, #support, .adPlaceholder {
+  display: none !important;
+}
+
+/* Portrait Mode (iPod touch / iPhone / iPad upright) */
+@media screen and (orientation: portrait) {
   #wrapper, #game {
     position: absolute !important;
     top: 0 !important;
@@ -23,9 +27,6 @@ html, body {
     width: 100% !important;
     height: 100% !important;
     overflow: hidden !important;
-  }
-  #topBar, #support, .adPlaceholder {
-    display: none !important;
   }
   #sectionLeft, #sectionMiddle, #sectionRight {
     position: absolute !important;
@@ -73,9 +74,9 @@ html, body {
   }
 }
 
-/* iPad 1 Landscape Mode (>= 768px) */
-@media screen and (min-width: 768px) {
-  #topBar, #support, .adPlaceholder, #mobileTabBar {
+/* Landscape Mode (Home button Left or Right on iPod touch, iPhone, or iPad) */
+@media screen and (orientation: landscape) {
+  #mobileTabBar {
     display: none !important;
   }
   #game {

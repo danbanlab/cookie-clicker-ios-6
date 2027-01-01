@@ -1,4 +1,13 @@
 (function() {
+  if (window.HTMLCanvasElement) {
+    var origGetContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type) {
+      if (this.width > 512) this.width = 512;
+      if (this.height > 512) this.height = 512;
+      return origGetContext.call(this, type);
+    };
+  }
+
   function applyLegacyPatches() {
     if (!window.Game || !Game.Init) {
       setTimeout(applyLegacyPatches, 50);
@@ -34,7 +43,6 @@
   }
 
   function buildMobileTabs() {
-    if (window.innerWidth >= 768) return;
     if (document.getElementById('mobileTabBar')) return;
     var bar = document.createElement('div');
     bar.id = 'mobileTabBar';
@@ -51,6 +59,11 @@
     };
     window.setMobileTab('left');
   }
+
+  window.addEventListener('orientationchange', function() {
+    buildMobileTabs();
+    if (window.Game && Game.CalculateGains) Game.CalculateGains();
+  });
 
   applyLegacyPatches();
 })();
