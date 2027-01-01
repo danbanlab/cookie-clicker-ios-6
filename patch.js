@@ -1,17 +1,18 @@
 (function() {
-  // Prevent iOS 6 UIWebView MediaToolbox crash when Cookie Clicker decodes snd/*.mp3 via webkitAudioContext
-  try {
-    window.AudioContext = undefined;
-    window.webkitAudioContext = undefined;
-  } catch (e) {}
+  if (window.HTMLCanvasElement) {
+    var origGetContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type) {
+      if (this.width > 512) this.width = 512;
+      if (this.height > 512) this.height = 512;
+      return origGetContext.call(this, type);
+    };
+  }
 
   function applyLegacyPatches() {
     if (!window.Game || !Game.Init) {
-      setTimeout(applyLegacyPatches, 100);
+      setTimeout(applyLegacyPatches, 50);
       return;
     }
-
-    Game.LoadMinigames = function() {};
 
     var origInit = Game.Init;
     Game.Init = function() {
@@ -23,20 +24,11 @@
       buildMobileTabs();
     };
 
-    var isSaving = false;
     var origWriteSave = Game.WriteSave;
     Game.WriteSave = function(exporting) {
       var res = origWriteSave.apply(this, arguments);
-      if (!exporting && !isSaving && document.body) {
-        isSaving = true;
-        var iframe = document.createElement('iframe');
-        iframe.style.display = 'none';
-        iframe.src = 'cookie://save';
-        document.body.appendChild(iframe);
-        setTimeout(function() {
-          if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-          isSaving = false;
-        }, 300);
+      if (!exporting) {
+        window.location.href = 'cookie://save';
       }
       return res;
     };
@@ -51,7 +43,6 @@
   }
 
   function buildMobileTabs() {
-    if (window.innerWidth >= 768) return;
     if (document.getElementById('mobileTabBar')) return;
     var bar = document.createElement('div');
     bar.id = 'mobileTabBar';
@@ -68,6 +59,11 @@
     };
     window.setMobileTab('left');
   }
+
+  window.addEventListener('orientationchange', function() {
+    buildMobileTabs();
+    if (window.Game && Game.CalculateGains) Game.CalculateGains();
+  });
 
   applyLegacyPatches();
 })();
