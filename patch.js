@@ -1,11 +1,10 @@
 (function() {
-  // Watchdog: if loading screen is still up after 4 seconds, report exact Game state via UIAlertView
   setTimeout(function() {
     var loading = document.getElementById('loading');
     if (loading && loading.style.display !== 'none') {
       var info = 'typeof Game: ' + (typeof window.Game);
       if (window.Game) {
-        info += '\nGame.ready: ' + Game.ready + '\nGame.sesame: ' + Game.sesame + '\nObjects: ' + (Game.ObjectsById ? Game.ObjectsById.length : 'none');
+        info += '\nGame.ready: ' + Game.ready + '\nObjects: ' + (Game.ObjectsById ? Game.ObjectsById.length : 'none');
       }
       window.location.href = 'cookie://error?' + encodeURIComponent('Stuck on loading:\n' + info);
     }
@@ -61,7 +60,10 @@
       '<button onclick="setMobileTab(\'center\')">Stats/Opts</button>';
     document.body.appendChild(bar);
     window.setMobileTab = function(tab) {
-      document.body.className = 'tab-' + tab;
+      document.body.classList.remove('tab-left');
+      document.body.classList.remove('tab-right');
+      document.body.classList.remove('tab-center');
+      document.body.classList.add('tab-' + tab);
     };
     window.setMobileTab('left');
   }
