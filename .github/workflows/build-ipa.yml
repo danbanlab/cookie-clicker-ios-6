@@ -94,7 +94,7 @@ jobs:
         run: |
           mkdir -p Resources/www
           cp -r www/* Resources/www/
-          make package FINALPACKAGE=1
+          make stage FINALPACKAGE=1
 
       - name: Create Unsigned IPA
         run: |
