@@ -21,7 +21,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v10
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v11
 
       - name: Auto-fetch Cookie Clicker web files
         if: steps.cache-www.outputs.cache-hit != 'true'
@@ -34,9 +34,16 @@ jobs:
           rm -f www/showads.js www/dungeons.js www/DungeonGen.js www/excanvas.compiled.js
           rm -f www/img/patreon.png www/img/discord.png www/img/steam.png
 
-      - name: Inject iOS 5/6 Polyfills, Mobile CSS, and Native Bridges
+      - name: Setup Node.js
+        if: steps.cache-www.outputs.cache-hit != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Transpile JS to iOS 5 ES5 with Complete Polyfills
         if: steps.cache-www.outputs.cache-hit != 'true'
         run: |
+          npm install --no-save @babel/core @babel/cli @babel/preset-env
           cat << 'EOF' > www/polyfill.js
           window.requestAnimationFrame = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function(cb){ return setTimeout(cb, 1000/20); };
           window.cancelAnimationFrame = window.cancelAnimationFrame || window.webkitCancelAnimationFrame || clearTimeout;
@@ -77,22 +84,42 @@ jobs:
           if (!Number.isNaN) { Number.isNaN = function(v) { return typeof v === 'number' && isNaN(v); }; }
           if (!Number.isInteger) { Number.isInteger = function(v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v; }; }
           if (!Number.isFinite) { Number.isFinite = function(v) { return typeof v === 'number' && isFinite(v); }; }
-          window.onerror = function(msg, url, line) {
+          window.onerror = function(msg, url, line, col, err) {
             var file = (url || '').split('/').pop();
-            window.location.href = 'cookie://error?' + encodeURIComponent(msg + ' (' + file + ':' + line + ')');
+            var stack = (err && err.stack) ? ('\n' + String(err.stack).slice(0, 300)) : '';
+            window.location.href = 'cookie://error?' + encodeURIComponent(msg + ' (' + file + ':' + line + ')' + stack);
           };
           EOF
+          cat << 'EOF' > babel.config.json
+          {
+            "presets": [
+              ["@babel/preset-env", {
+                "targets": { "ios": "5" },
+                "modules": false
+              }]
+            ]
+          }
+          EOF
+          for f in www/*.js; do
+            [ "$f" = "www/polyfill.js" ] && continue
+            npx babel "$f" --config-file ./babel.config.json -o "$f.es5.js"
+            mv "$f.es5.js" "$f"
+          done
+
+      - name: Inject polyfills, mobile CSS, viewport lock, and native bridges
+        if: steps.cache-www.outputs.cache-hit != 'true'
+        run: |
           cp mobile.css www/mobile.css
           cp patch.js www/patch.js
           sed -i 's|</head>|<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"><link rel="stylesheet" href="mobile.css"><script src="polyfill.js"></script></head>|' www/index.html
           sed -i 's|</body>|<script src="patch.js"></script></body>|' www/index.html
 
-      - name: Save prepared www/ folder to cache
+      - name: Save transpiled www/ folder to cache
         if: steps.cache-www.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v10
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v11
 
       - name: Restore cached Theos + SDK
         id: cache-theos
