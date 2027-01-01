@@ -21,7 +21,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v6
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v7
 
       - name: Auto-fetch Cookie Clicker web files
         if: steps.cache-www.outputs.cache-hit != 'true'
@@ -40,22 +40,36 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Transpile JS to iOS 5 ES5 with Lightweight Polyfills
+      - name: Transpile JS to iOS 5 ES5 with Complete Method Polyfills
         if: steps.cache-www.outputs.cache-hit != 'true'
         run: |
-          npm install --no-save @babel/core @babel/cli @babel/preset-env terser
+          npm install --no-save @babel/core @babel/cli @babel/preset-env
           cat << 'EOF' > www/polyfill.js
           window.requestAnimationFrame = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function(cb){ return setTimeout(cb, 1000/20); };
           window.cancelAnimationFrame = window.cancelAnimationFrame || window.webkitCancelAnimationFrame || clearTimeout;
+          if (!window.performance) window.performance = {};
+          if (!window.performance.now) { var _t0 = Date.now(); window.performance.now = function() { return Date.now() - _t0; }; }
           if (!window.fetch) { window.fetch = function() { return { then: function() { return this; }, catch: function() { return this; } }; }; }
           if (!Array.prototype.includes) { Array.prototype.includes = function(s, i) { return this.indexOf(s, i) !== -1; }; }
+          if (!Array.prototype.find) { Array.prototype.find = function(p, t) { for (var i = 0; i < this.length; i++) { if (p.call(t, this[i], i, this)) return this[i]; } }; }
+          if (!Array.prototype.findIndex) { Array.prototype.findIndex = function(p, t) { for (var i = 0; i < this.length; i++) { if (p.call(t, this[i], i, this)) return i; } return -1; }; }
+          if (!Array.prototype.fill) { Array.prototype.fill = function(v, s, e) { var l = this.length >>> 0; s = s >> 0; e = e === undefined ? l : e >> 0; for (var i = s < 0 ? Math.max(l + s, 0) : Math.min(s, l); i < (e < 0 ? Math.max(l + e, 0) : Math.min(e, l)); i++) this[i] = v; return this; }; }
           if (!Array.from) { Array.from = function(a) { return Array.prototype.slice.call(a); }; }
           if (!String.prototype.includes) { String.prototype.includes = function(s, i) { return this.indexOf(s, i) !== -1; }; }
           if (!String.prototype.startsWith) { String.prototype.startsWith = function(s, i) { i = i || 0; return this.substr(i, s.length) === s; }; }
           if (!String.prototype.endsWith) { String.prototype.endsWith = function(s, l) { if (l === undefined || l > this.length) l = this.length; return this.substring(l - s.length, l) === s; }; }
+          if (!String.prototype.repeat) { String.prototype.repeat = function(c) { var r = ''; for (var i = 0; i < c; i++) r += this; return r; }; }
+          if (!String.prototype.padStart) { String.prototype.padStart = function(l, p) { p = String(p || ' '); if (this.length >= l) return String(this); l = l - this.length; if (l > p.length) p += p.repeat(l / p.length); return p.slice(0, l) + String(this); }; }
+          if (!String.prototype.padEnd) { String.prototype.padEnd = function(l, p) { p = String(p || ' '); if (this.length >= l) return String(this); l = l - this.length; if (l > p.length) p += p.repeat(l / p.length); return String(this) + p.slice(0, l); }; }
           if (!Object.assign) { Object.assign = function(t) { for (var i = 1; i < arguments.length; i++) { var s = arguments[i]; for (var k in s) { if (Object.prototype.hasOwnProperty.call(s, k)) t[k] = s[k]; } } return t; }; }
+          if (!Object.values) { Object.values = function(o) { var r = []; for (var k in o) { if (Object.prototype.hasOwnProperty.call(o, k)) r.push(o[k]); } return r; }; }
+          if (!Object.entries) { Object.entries = function(o) { var r = []; for (var k in o) { if (Object.prototype.hasOwnProperty.call(o, k)) r.push([k, o[k]]); } return r; }; }
           if (!Math.trunc) { Math.trunc = function(v) { return v < 0 ? Math.ceil(v) : Math.floor(v); }; }
+          if (!Math.sign) { Math.sign = function(v) { return v > 0 ? 1 : v < 0 ? -1 : +v; }; }
+          if (!Math.log10) { Math.log10 = function(v) { return Math.log(v) * Math.LOG10E; }; }
           if (!Number.isNaN) { Number.isNaN = function(v) { return typeof v === 'number' && isNaN(v); }; }
+          if (!Number.isInteger) { Number.isInteger = function(v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v; }; }
+          if (!Number.isFinite) { Number.isFinite = function(v) { return typeof v === 'number' && isFinite(v); }; }
           window.onerror = function(msg, url, line) {
             var file = (url || '').split('/').pop();
             window.location.href = 'cookie://error?' + encodeURIComponent(msg + '\n(' + file + ':' + line + ')');
@@ -74,8 +88,7 @@ jobs:
           for f in www/*.js; do
             [ "$f" = "www/polyfill.js" ] && continue
             npx babel "$f" --config-file ./babel.config.json -o "$f.es5.js"
-            npx terser "$f.es5.js" -c -m -o "$f"
-            rm "$f.es5.js"
+            mv "$f.es5.js" "$f"
           done
 
       - name: Inject polyfills, mobile CSS, viewport lock, and native bridges
@@ -91,7 +104,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v6
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v7
 
       - name: Restore cached Theos + SDK
         id: cache-theos
