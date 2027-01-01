@@ -14,6 +14,9 @@
     [super viewDidLoad];
     self.view.backgroundColor = [UIColor blackColor];
 
+    [[NSURLCache sharedURLCache] setMemoryCapacity:0];
+    [[NSURLCache sharedURLCache] setDiskCapacity:0];
+
     self.webView = [[UIWebView alloc] initWithFrame:self.view.bounds];
     self.webView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     self.webView.delegate = self;
@@ -23,11 +26,15 @@
     [self.view addSubview:self.webView];
 
     NSString *htmlPath = [[NSBundle mainBundle] pathForResource:@"index" ofType:@"html" inDirectory:@"www"];
-    NSURL *baseURL = [NSURL fileURLWithPath:[htmlPath stringByDeletingLastPathComponent]];
-    NSString *html = [NSString stringWithContentsOfFile:htmlPath encoding:NSUTF8StringEncoding error:nil];
-    [self.webView loadHTMLString:html baseURL:baseURL];
+    NSURL *fileURL = [NSURL fileURLWithPath:htmlPath];
+    [self.webView loadRequest:[NSURLRequest requestWithURL:fileURL]];
 
     [self setupMusicFolderAndPlay];
+}
+
+- (void)didReceiveMemoryWarning {
+    [super didReceiveMemoryWarning];
+    [[NSURLCache sharedURLCache] removeAllCachedResponses];
 }
 
 - (void)appendErrorLog:(NSString *)text {
