@@ -14,7 +14,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y zip unzip curl git fakeroot clang make perl python3
+          sudo apt-get install -y zip unzip curl git fakeroot clang make perl python3 xz-utils
 
       - name: Restore cached www/ folder
         id: cache-www
@@ -77,17 +77,14 @@ jobs:
           path: www
           key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v2
 
-      - name: Setup Theos, Linux Toolchain, and iOS 9.3 SDK
+      - name: Install Theos and Linux Toolchain via Official Installer
         run: |
+          RAW="https://raw.githubusercontent.com"
           HOST="https://github.com"
-          git clone --recursive "${HOST}/theos/theos.git" ~/theos
-          mkdir -p ~/theos/toolchain/linux/iphone ~/theos/sdks
-          curl -fSL "${HOST}/sbingner/llvm-project/releases/download/20230717/iOSToolchain-linux-x86_64.tar.xz" -o toolchain.tar.xz
-          tar -xJf toolchain.tar.xz -C ~/theos/toolchain/linux/iphone
-          rm toolchain.tar.xz
+          THEOS=/home/runner/theos bash -c "$(curl -fsSL ${RAW}/theos/theos/master/bin/install-theos)"
           curl -fSL "${HOST}/theos/sdks/archive/refs/heads/master.zip" -o sdks.zip
           unzip -q sdks.zip
-          cp -r sdks-master/iPhoneOS9.3.sdk ~/theos/sdks/
+          cp -rn sdks-master/iPhoneOS9.3.sdk /home/runner/theos/sdks/
           rm -rf sdks.zip sdks-master
 
       - name: Compile Universal armv7 App
