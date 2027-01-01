@@ -21,7 +21,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v18
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v19
 
       - name: Auto-fetch Cookie Clicker web files
         if: steps.cache-www.outputs.cache-hit != 'true'
@@ -120,16 +120,19 @@ jobs:
           if (!Array.prototype.find) { Array.prototype.find = function(p, t) { for (var i = 0; i < this.length; i++) { if (p.call(t, this[i], i, this)) return this[i]; } }; }
           if (!Array.prototype.findIndex) { Array.prototype.findIndex = function(p, t) { for (var i = 0; i < this.length; i++) { if (p.call(t, this[i], i, this)) return i; } return -1; }; }
           if (!Array.prototype.fill) { Array.prototype.fill = function(v, s, e) { var l = this.length >>> 0; s = s >> 0; e = e === undefined ? l : e >> 0; for (var i = s < 0 ? Math.max(l + s, 0) : Math.min(s, l); i < (e < 0 ? Math.max(l + e, 0) : Math.min(e, l)); i++) this[i] = v; return this; }; }
+          if (!Array.prototype.flat) { Array.prototype.flat = function() { return [].concat.apply([], this); }; }
           if (!Array.from) { Array.from = function(a) { return Array.prototype.slice.call(a); }; }
           if (!String.prototype.includes) { String.prototype.includes = function(s, i) { return this.indexOf(s, i) !== -1; }; }
           if (!String.prototype.startsWith) { String.prototype.startsWith = function(s, i) { i = i || 0; return this.substr(i, s.length) === s; }; }
           if (!String.prototype.endsWith) { String.prototype.endsWith = function(s, l) { if (l === undefined || l > this.length) l = this.length; return this.substring(l - s.length, l) === s; }; }
           if (!String.prototype.repeat) { String.prototype.repeat = function(c) { var r = ''; for (var i = 0; i < c; i++) r += this; return r; }; }
+          if (!String.prototype.replaceAll) { String.prototype.replaceAll = function(f, r) { return this.split(f).join(r); }; }
           if (!String.prototype.padStart) { String.prototype.padStart = function(l, p) { p = String(p || ' '); if (this.length >= l) return String(this); l = l - this.length; if (l > p.length) p += p.repeat(l / p.length); return p.slice(0, l) + String(this); }; }
           if (!String.prototype.padEnd) { String.prototype.padEnd = function(l, p) { p = String(p || ' '); if (this.length >= l) return String(this); l = l - this.length; if (l > p.length) p += p.repeat(l / p.length); return String(this) + p.slice(0, l); }; }
           if (!Object.assign) { Object.assign = function(t) { for (var i = 1; i < arguments.length; i++) { var s = arguments[i]; for (var k in s) { if (Object.prototype.hasOwnProperty.call(s, k)) t[k] = s[k]; } } return t; }; }
           if (!Object.values) { Object.values = function(o) { var r = []; for (var k in o) { if (Object.prototype.hasOwnProperty.call(o, k)) r.push(o[k]); } return r; }; }
           if (!Object.entries) { Object.entries = function(o) { var r = []; for (var k in o) { if (Object.prototype.hasOwnProperty.call(o, k)) r.push([k, o[k]]); } return r; }; }
+          if (!Object.fromEntries) { Object.fromEntries = function(e) { var o = {}; for (var i = 0; i < e.length; i++) o[e[i][0]] = e[i][1]; return o; }; }
           if (!Math.trunc) { Math.trunc = function(v) { return v < 0 ? Math.ceil(v) : Math.floor(v); }; }
           if (!Math.sign) { Math.sign = function(v) { return v > 0 ? 1 : v < 0 ? -1 : +v; }; }
           if (!Math.log10) { Math.log10 = function(v) { return Math.log(v) * Math.LOG10E; }; }
@@ -144,13 +147,14 @@ jobs:
               x.open('GET', file, false);
               x.send(null);
               var lines = x.responseText.split('\n');
-              if (lines[line - 1]) snippet = '\nCode: ' + lines[line - 1].slice(0, 180);
+              if (lines[line - 1]) snippet = '\nCode: ' + lines[line - 1].trim().slice(0, 220);
             } catch (e) {}
             window.location.href = 'cookie://error?' + encodeURIComponent(msg + ' (' + file + ':' + line + ')' + snippet);
           };
           EOF
           cat << 'EOF' > babel.config.json
           {
+            "compact": false,
             "presets": [
               ["@babel/preset-env", {
                 "targets": { "ios": "5" },
@@ -162,7 +166,7 @@ jobs:
           for f in www/*.js www/loc/*.js; do
             [ "$f" = "www/polyfill.js" ] && continue
             [ -f "$f" ] || continue
-            npx babel "$f" --config-file ./babel.config.json --compact=false -o "$f.es5.js"
+            npx babel "$f" --config-file ./babel.config.json -o "$f.es5.js"
             mv "$f.es5.js" "$f"
           done
 
@@ -180,7 +184,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v18
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v19
 
       - name: Restore cached Theos + SDK
         id: cache-theos
@@ -229,7 +233,7 @@ jobs:
                   "Icon-72.png",
                   "Icon-72@2x.png"
               ],
-              "CFBundleIdentifier": "com.legacyios.cookieclicker.app",
+              "CFBundleIdentifier": "com.legacyios.cookieclicker",
               "CFBundleInfoDictionaryVersion": "6.0",
               "CFBundleName": "CookieClicker",
               "CFBundlePackageType": "APPL",
