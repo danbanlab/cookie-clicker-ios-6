@@ -14,11 +14,11 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y zip unzip curl git fakeroot clang make perl
+          sudo apt-get install -y zip unzip curl git fakeroot clang make perl python3
 
-      - name: Cache transpiled www/ folder
+      - name: Restore cached www/ folder
         id: cache-www
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: www
           key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v2
@@ -70,12 +70,23 @@ jobs:
             rm "$f.es5.js" "$f.bundled.js"
           done
 
+      - name: Save transpiled www/ folder to cache
+        if: steps.cache-www.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: www
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v2
+
       - name: Setup Theos, Linux Toolchain, and iOS 9.3 SDK
         run: |
           HOST="https://github.com"
+          API="https://api."
+          API="${API}github.com"
           git clone --recursive "${HOST}/theos/theos.git" ~/theos
           mkdir -p ~/theos/toolchain/linux/iphone ~/theos/sdks
-          curl -sL "${HOST}/sbingner/llvm-project/releases/latest/download/linux-x86_64-clang.tar.xz" | tar -xJ -C ~/theos/toolchain/linux/iphone
+          TOOLCHAIN_URL=$(curl -sL "${API}/repos/theos/theos/releases/latest" | grep -oE '"browser_download_url": *"[^"]*linux-x86_64[^"]*\.tar\.(xz|gz)"' | head -n1 | cut -d'"' -f4)
+          echo "Downloading toolchain: $TOOLCHAIN_URL"
+          curl -sL "$TOOLCHAIN_URL" | tar -x -C ~/theos/toolchain/linux/iphone
           curl -sL "${HOST}/theos/sdks/archive/refs/heads/master.zip" -o sdks.zip
           unzip -q sdks.zip
           cp -r sdks-master/iPhoneOS9.3.sdk ~/theos/sdks/
@@ -100,3 +111,4 @@ jobs:
         with:
           name: CookieClicker-Universal-iOS5-6
           path: CookieClicker-Universal-iOS5-6.ipa
+          retention-days: 7
