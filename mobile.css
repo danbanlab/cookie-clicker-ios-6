@@ -27,7 +27,6 @@ html, body {
     width: 100% !important;
     height: 100% !important;
     min-width: 0 !important;
-    overflow: hidden !important;
   }
   .separatorLeft, .separatorRight {
     display: none !important;
@@ -61,7 +60,7 @@ html, body {
     margin-left: -128px !important;
     margin-top: -110px !important;
   }
-  #bigCookie, #cookieCanvas, #cookieShine {
+  #bigCookie {
     position: absolute !important;
     width: 256px !important;
     height: 256px !important;
