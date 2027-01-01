@@ -21,7 +21,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v5
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v6
 
       - name: Auto-fetch Cookie Clicker web files
         if: steps.cache-www.outputs.cache-hit != 'true'
@@ -30,6 +30,7 @@ jobs:
           git clone --depth 1 "${HOST}/ozh/cookieclicker.git" cc_src
           mkdir -p www
           cp -r cc_src/index.html cc_src/style.css cc_src/*.js cc_src/img cc_src/snd www/
+          cp -rn cc_src/loc www/ 2>/dev/null || true
           rm -f www/showads.js www/dungeons.js www/DungeonGen.js www/excanvas.compiled.js
           rm -f www/img/patreon.png www/img/discord.png www/img/steam.png
 
@@ -46,6 +47,7 @@ jobs:
           cat << 'EOF' > www/polyfill.js
           window.requestAnimationFrame = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function(cb){ return setTimeout(cb, 1000/20); };
           window.cancelAnimationFrame = window.cancelAnimationFrame || window.webkitCancelAnimationFrame || clearTimeout;
+          if (!window.fetch) { window.fetch = function() { return { then: function() { return this; }, catch: function() { return this; } }; }; }
           if (!Array.prototype.includes) { Array.prototype.includes = function(s, i) { return this.indexOf(s, i) !== -1; }; }
           if (!Array.from) { Array.from = function(a) { return Array.prototype.slice.call(a); }; }
           if (!String.prototype.includes) { String.prototype.includes = function(s, i) { return this.indexOf(s, i) !== -1; }; }
@@ -89,7 +91,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v5
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v6
 
       - name: Restore cached Theos + SDK
         id: cache-theos
