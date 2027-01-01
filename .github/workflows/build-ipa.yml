@@ -80,14 +80,12 @@ jobs:
       - name: Setup Theos, Linux Toolchain, and iOS 9.3 SDK
         run: |
           HOST="https://github.com"
-          API="https://api."
-          API="${API}github.com"
           git clone --recursive "${HOST}/theos/theos.git" ~/theos
           mkdir -p ~/theos/toolchain/linux/iphone ~/theos/sdks
-          TOOLCHAIN_URL=$(curl -sL "${API}/repos/theos/theos/releases/latest" | grep -oE '"browser_download_url": *"[^"]*linux-x86_64[^"]*\.tar\.(xz|gz)"' | head -n1 | cut -d'"' -f4)
-          echo "Downloading toolchain: $TOOLCHAIN_URL"
-          curl -sL "$TOOLCHAIN_URL" | tar -x -C ~/theos/toolchain/linux/iphone
-          curl -sL "${HOST}/theos/sdks/archive/refs/heads/master.zip" -o sdks.zip
+          curl -fSL "${HOST}/sbingner/llvm-project/releases/download/20230717/iOSToolchain-linux-x86_64.tar.xz" -o toolchain.tar.xz
+          tar -xJf toolchain.tar.xz -C ~/theos/toolchain/linux/iphone
+          rm toolchain.tar.xz
+          curl -fSL "${HOST}/theos/sdks/archive/refs/heads/master.zip" -o sdks.zip
           unzip -q sdks.zip
           cp -r sdks-master/iPhoneOS9.3.sdk ~/theos/sdks/
           rm -rf sdks.zip sdks-master
