@@ -21,7 +21,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v19
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v22
 
       - name: Auto-fetch Cookie Clicker web files
         if: steps.cache-www.outputs.cache-hit != 'true'
@@ -139,7 +139,7 @@ jobs:
           if (!Number.isNaN) { Number.isNaN = function(v) { return typeof v === 'number' && isNaN(v); }; }
           if (!Number.isInteger) { Number.isInteger = function(v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v; }; }
           if (!Number.isFinite) { Number.isFinite = function(v) { return typeof v === 'number' && isFinite(v); }; }
-          window.onerror = function(msg, url, line) {
+          window.onerror = function(msg, url, line, col, err) {
             var file = (url || '').split('/').pop().split('?')[0];
             var snippet = '';
             try {
@@ -147,9 +147,17 @@ jobs:
               x.open('GET', file, false);
               x.send(null);
               var lines = x.responseText.split('\n');
-              if (lines[line - 1]) snippet = '\nCode: ' + lines[line - 1].trim().slice(0, 220);
+              var numbered = [];
+              var start = Math.max(0, line - 15);
+              var end = Math.min(lines.length, line + 15);
+              for (var idx = start; idx < end; idx++) {
+                var mark = (idx + 1 === line) ? '>>> ' : '    ';
+                numbered.push(mark + (idx + 1) + ': ' + lines[idx]);
+              }
+              snippet = '\n' + numbered.join('\n');
             } catch (e) {}
-            window.location.href = 'cookie://error?' + encodeURIComponent(msg + ' (' + file + ':' + line + ')' + snippet);
+            var stack = (err && err.stack) ? ('\nStack: ' + err.stack) : '';
+            window.location.href = 'cookie://error?' + encodeURIComponent(msg + ' (' + file + ':' + line + ')' + stack + snippet);
           };
           EOF
           cat << 'EOF' > babel.config.json
@@ -184,7 +192,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v19
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v22
 
       - name: Restore cached Theos + SDK
         id: cache-theos
