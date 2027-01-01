@@ -23,9 +23,8 @@
     [self.view addSubview:self.webView];
 
     NSString *htmlPath = [[NSBundle mainBundle] pathForResource:@"index" ofType:@"html" inDirectory:@"www"];
-    NSURL *baseURL = [NSURL fileURLWithPath:[htmlPath stringByDeletingLastPathComponent]];
-    NSString *html = [NSString stringWithContentsOfFile:htmlPath encoding:NSUTF8StringEncoding error:nil];
-    [self.webView loadHTMLString:html baseURL:baseURL];
+    NSURL *fileURL = [NSURL fileURLWithPath:htmlPath];
+    [self.webView loadRequest:[NSURLRequest requestWithURL:fileURL]];
 
     [self setupMusicFolderAndPlay];
 }
@@ -92,6 +91,15 @@
                 self.currentTrackIndex = (self.currentTrackIndex + 1) % self.musicTracks.count;
                 [self playTrackAtIndex:self.currentTrackIndex];
             }
+        } else if ([host isEqualToString:@"error"]) {
+            NSString *rawMsg = [[url query] stringByReplacingPercentEscapesUsingEncoding:NSUTF8StringEncoding];
+            if (!rawMsg) rawMsg = @"Unknown JavaScript Error";
+            UIAlertView *alert = [[UIAlertView alloc] initWithTitle:@"Cookie Clicker JS Error"
+                                                            message:rawMsg
+                                                           delegate:nil
+                                                  cancelButtonTitle:@"OK"
+                                                  otherButtonTitles:nil];
+            [alert show];
         }
         return NO;
     }
