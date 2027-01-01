@@ -21,7 +21,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v8
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v9
 
       - name: Auto-fetch Cookie Clicker web files
         if: steps.cache-www.outputs.cache-hit != 'true'
@@ -50,7 +50,12 @@ jobs:
           if (!window.performance) window.performance = {};
           if (!window.performance.now) { var _t0 = Date.now(); window.performance.now = function() { return Date.now() - _t0; }; }
           if (!window.fetch) { window.fetch = function() { return { then: function() { return this; }, catch: function() { return this; } }; }; }
-          if (!window.AudioContext && window.webkitAudioContext) { window.AudioContext = window.webkitAudioContext; }
+          if (!window.AudioContext && window.webkitAudioContext) {
+            window.AudioContext = window.webkitAudioContext;
+            if (window.webkitAudioContext.prototype && !window.webkitAudioContext.prototype.createGain && window.webkitAudioContext.prototype.createGainNode) {
+              window.webkitAudioContext.prototype.createGain = window.webkitAudioContext.prototype.createGainNode;
+            }
+          }
           if (!Array.prototype.includes) { Array.prototype.includes = function(s, i) { return this.indexOf(s, i) !== -1; }; }
           if (!Array.prototype.find) { Array.prototype.find = function(p, t) { for (var i = 0; i < this.length; i++) { if (p.call(t, this[i], i, this)) return this[i]; } }; }
           if (!Array.prototype.findIndex) { Array.prototype.findIndex = function(p, t) { for (var i = 0; i < this.length; i++) { if (p.call(t, this[i], i, this)) return i; } return -1; }; }
@@ -92,7 +97,7 @@ jobs:
             npx babel "$f" --config-file ./babel.config.json -o "$f.es5.js"
             mv "$f.es5.js" "$f"
           done
-          head -n 25 www/main.js
+          nl -ba www/main.js | sed -n '95,135p'
 
       - name: Inject polyfills, mobile CSS, viewport lock, and native bridges
         if: steps.cache-www.outputs.cache-hit != 'true'
@@ -107,7 +112,14 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v8
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v9
+
+      - name: Upload Transpiled JS Files Only
+        uses: actions/upload-artifact@v4
+        with:
+          name: CookieClicker-ES5-JS
+          path: www/*.js
+          retention-days: 7
 
       - name: Restore cached Theos + SDK
         id: cache-theos
