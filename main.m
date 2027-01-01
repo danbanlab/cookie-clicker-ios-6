@@ -23,8 +23,9 @@
     [self.view addSubview:self.webView];
 
     NSString *htmlPath = [[NSBundle mainBundle] pathForResource:@"index" ofType:@"html" inDirectory:@"www"];
-    NSURL *fileURL = [NSURL fileURLWithPath:htmlPath];
-    [self.webView loadRequest:[NSURLRequest requestWithURL:fileURL]];
+    NSURL *baseURL = [NSURL fileURLWithPath:[htmlPath stringByDeletingLastPathComponent]];
+    NSString *html = [NSString stringWithContentsOfFile:htmlPath encoding:NSUTF8StringEncoding error:nil];
+    [self.webView loadHTMLString:html baseURL:baseURL];
 
     [self setupMusicFolderAndPlay];
 }
