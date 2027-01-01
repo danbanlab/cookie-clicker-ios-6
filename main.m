@@ -30,6 +30,20 @@
     [self setupMusicFolderAndPlay];
 }
 
+- (void)appendErrorLog:(NSString *)text {
+    NSArray *paths = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES);
+    NSString *logPath = [[paths firstObject] stringByAppendingPathComponent:@"error_log.txt"];
+    NSString *entry = [NSString stringWithFormat:@"[%@] %@\n----------------------------------------\n", [NSDate date], text];
+    NSFileHandle *fh = [NSFileHandle fileHandleForWritingAtPath:logPath];
+    if (fh) {
+        [fh seekToEndOfFile];
+        [fh writeData:[entry dataUsingEncoding:NSUTF8StringEncoding]];
+        [fh closeFile];
+    } else {
+        [entry writeToFile:logPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    }
+}
+
 - (void)setupMusicFolderAndPlay {
     NSArray *paths = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES);
     NSString *musicDir = [[paths firstObject] stringByAppendingPathComponent:@"Music"];
@@ -95,8 +109,10 @@
         } else if ([host isEqualToString:@"error"]) {
             NSString *rawMsg = [[url query] stringByReplacingPercentEscapesUsingEncoding:NSUTF8StringEncoding];
             if (!rawMsg) rawMsg = @"Unknown JavaScript Error";
+            [self appendErrorLog:rawMsg];
+            NSString *shortMsg = rawMsg.length > 350 ? [[rawMsg substringToIndex:350] stringByAppendingString:@"\n...(full log in Documents/error_log.txt)"] : rawMsg;
             UIAlertView *alert = [[UIAlertView alloc] initWithTitle:@"Cookie Clicker JS Error"
-                                                            message:rawMsg
+                                                            message:shortMsg
                                                            delegate:nil
                                                   cancelButtonTitle:@"OK"
                                                   otherButtonTitles:nil];
