@@ -79,9 +79,10 @@ jobs:
 
       - name: Install Theos and Linux Toolchain via Official Installer
         run: |
-          RAW="https://githubusercontent.com"
           HOST="https://github.com"
-          THEOS=/home/runner/theos bash -c "$(curl -fsSL ${RAW}/theos/theos/master/bin/install-theos)"
+          git clone --depth 1 "${HOST}/theos/theos.git" /tmp/theos-repo
+          THEOS=/home/runner/theos bash /tmp/theos-repo/bin/install-theos
+          rm -rf /tmp/theos-repo
           curl -fSL "${HOST}/theos/sdks/archive/refs/heads/master.zip" -o sdks.zip
           unzip -q sdks.zip
           cp -rn sdks-master/iPhoneOS9.3.sdk /home/runner/theos/sdks/
