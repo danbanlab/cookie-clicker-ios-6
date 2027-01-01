@@ -171,23 +171,26 @@ jobs:
           path: /home/runner/theos
           key: theos-ubuntu22-ios93-v1
 
-      - name: Compile Universal armv7 App
+      - name: Prepare Resources & Compile Universal armv7 App
         env:
           THEOS: /home/runner/theos
         run: |
           rm -rf Resources
-          make stage FINALPACKAGE=1
-
-      - name: Create Valid Unsigned IPA & Copy Pre-Converted Icons
-        run: |
-          mkdir -p Payload
-          cp -r .theos/_/Applications/CookieClicker.app Payload/
+          mkdir -p Resources/www
+          cp -r www/* Resources/www/
+          cp Icon.png Icon@2x.png Icon-72.png Icon-72@2x.png Resources/
           python3 - << 'EOF'
           import plistlib
           plist = {
               "CFBundleDevelopmentRegion": "en",
               "CFBundleDisplayName": "Cookie Clicker",
               "CFBundleExecutable": "CookieClicker",
+              "CFBundleIconFiles": [
+                  "Icon.png",
+                  "Icon@2x.png",
+                  "Icon-72.png",
+                  "Icon-72@2x.png"
+              ],
               "CFBundleIdentifier": "com.legacyios.cookieclicker",
               "CFBundleInfoDictionaryVersion": "6.0",
               "CFBundleName": "CookieClicker",
@@ -206,13 +209,16 @@ jobs:
                   "UIInterfaceOrientationLandscapeRight"
               ]
           }
-          with open("Payload/CookieClicker.app/Info.plist", "wb") as f:
-              plistlib.dump(plist, f)
+          for path in ("Info.plist", "Resources/Info.plist"):
+              with open(path, "wb") as f:
+                  plistlib.dump(plist, f)
           EOF
-          mkdir -p Payload/CookieClicker.app/www
-          cp -r www/* Payload/CookieClicker.app/www/
-          cp Icon.png Icon@2x.png Icon-72.png Icon-72@2x.png Payload/CookieClicker.app/
-          chmod +x Payload/CookieClicker.app/CookieClicker
+          make stage FINALPACKAGE=1
+
+      - name: Package Valid Unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -r .theos/_/Applications/CookieClicker.app Payload/
           ls -la Payload/CookieClicker.app/
           zip -r9 CookieClicker-Universal-iOS5-6.ipa Payload/
 
