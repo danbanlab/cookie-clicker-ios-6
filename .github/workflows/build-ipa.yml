@@ -175,7 +175,9 @@ jobs:
           mkdir -p Payload
           cp -r .theos/_/Applications/CookieClicker.app Payload/
           cp Info.plist Payload/CookieClicker.app/Info.plist
+          cp Resources/Icon*.png Payload/CookieClicker.app/ 2>/dev/null || true
           chmod +x Payload/CookieClicker.app/CookieClicker
+          ls -la Payload/CookieClicker.app/
           zip -r9 CookieClicker-Universal-iOS5-6.ipa Payload/
 
       - name: Upload IPA Artifact
