@@ -21,7 +21,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v17
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v18
 
       - name: Auto-fetch Cookie Clicker web files
         if: steps.cache-www.outputs.cache-hit != 'true'
@@ -162,7 +162,7 @@ jobs:
           for f in www/*.js www/loc/*.js; do
             [ "$f" = "www/polyfill.js" ] && continue
             [ -f "$f" ] || continue
-            npx babel "$f" --config-file ./babel.config.json -o "$f.es5.js"
+            npx babel "$f" --config-file ./babel.config.json --compact=false -o "$f.es5.js"
             mv "$f.es5.js" "$f"
           done
 
@@ -180,7 +180,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v17
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v18
 
       - name: Restore cached Theos + SDK
         id: cache-theos
@@ -229,7 +229,7 @@ jobs:
                   "Icon-72.png",
                   "Icon-72@2x.png"
               ],
-              "CFBundleIdentifier": "com.legacyios.cookieclicker",
+              "CFBundleIdentifier": "com.legacyios.cookieclicker.app",
               "CFBundleInfoDictionaryVersion": "6.0",
               "CFBundleName": "CookieClicker",
               "CFBundlePackageType": "APPL",
