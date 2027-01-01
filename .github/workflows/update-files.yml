@@ -33,9 +33,6 @@ jobs:
               [super viewDidLoad];
               self.view.backgroundColor = [UIColor blackColor];
 
-              [[NSURLCache sharedURLCache] setMemoryCapacity:0];
-              [[NSURLCache sharedURLCache] setDiskCapacity:0];
-
               self.webView = [[UIWebView alloc] initWithFrame:self.view.bounds];
               self.webView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
               self.webView.delegate = self;
@@ -45,15 +42,11 @@ jobs:
               [self.view addSubview:self.webView];
 
               NSString *htmlPath = [[NSBundle mainBundle] pathForResource:@"index" ofType:@"html" inDirectory:@"www"];
-              NSURL *fileURL = [NSURL fileURLWithPath:htmlPath];
-              [self.webView loadRequest:[NSURLRequest requestWithURL:fileURL]];
+              NSURL *baseURL = [NSURL fileURLWithPath:[htmlPath stringByDeletingLastPathComponent]];
+              NSString *html = [NSString stringWithContentsOfFile:htmlPath encoding:NSUTF8StringEncoding error:nil];
+              [self.webView loadHTMLString:html baseURL:baseURL];
 
               [self setupMusicFolderAndPlay];
-          }
-
-          - (void)didReceiveMemoryWarning {
-              [super didReceiveMemoryWarning];
-              [[NSURLCache sharedURLCache] removeAllCachedResponses];
           }
 
           - (void)appendErrorLog:(NSString *)text {
@@ -166,7 +159,7 @@ jobs:
               return (interfaceOrientation != UIInterfaceOrientationPortraitUpsideDown);
           }
 
-          - (NSUInteger)supportedInterfaceOrientations {
+          - (UIInterfaceOrientationMask)supportedInterfaceOrientations {
               return UIInterfaceOrientationMaskAllButUpsideDown;
           }
 
@@ -231,7 +224,11 @@ jobs:
               bottom: 0 !important;
               width: 100% !important;
               height: 100% !important;
+              min-width: 0 !important;
               overflow: hidden !important;
+            }
+            .separatorLeft, .separatorRight {
+              display: none !important;
             }
             #sectionLeft, #sectionMiddle, #sectionRight {
               position: absolute !important;
@@ -240,8 +237,12 @@ jobs:
               right: 0 !important;
               bottom: 44px !important;
               width: 100% !important;
+              min-width: 0 !important;
+              max-width: 100% !important;
               height: auto !important;
+              margin: 0 !important;
               overflow-y: auto !important;
+              overflow-x: hidden !important;
               -webkit-overflow-scrolling: touch;
               display: none;
             }
@@ -249,33 +250,49 @@ jobs:
             body.tab-right #sectionRight { display: block !important; }
             body.tab-center #sectionMiddle { display: block !important; }
 
+            #cookieAnchor {
+              position: relative !important;
+              top: 20px !important;
+              left: 0 !important;
+              margin: 0 auto !important;
+              width: 256px !important;
+              height: 256px !important;
+            }
+            #bigCookie, #cookieCanvas {
+              width: 256px !important;
+              height: 256px !important;
+              left: 0 !important;
+              top: 0 !important;
+              margin: 0 !important;
+            }
+
             #mobileTabBar {
-              position: absolute;
-              bottom: 0;
-              left: 0;
-              right: 0;
-              width: 100%;
-              height: 44px;
-              background: #1a1a1a;
-              border-top: 2px solid #444;
-              display: -webkit-box;
-              display: flex;
-              z-index: 99999;
+              position: absolute !important;
+              bottom: 0 !important;
+              left: 0 !important;
+              right: 0 !important;
+              width: 100% !important;
+              height: 44px !important;
+              background: #1a1a1a !important;
+              border-top: 2px solid #666 !important;
+              display: -webkit-box !important;
+              display: flex !important;
+              z-index: 999999 !important;
             }
             #mobileTabBar button {
-              display: block;
-              width: 33.33%;
-              -webkit-box-flex: 1;
-              flex: 1;
-              height: 44px;
-              margin: 0;
-              padding: 0;
-              background: #2b2b2b;
-              color: #fff;
-              border: none;
-              border-right: 1px solid #444;
-              font-size: 14px;
-              font-weight: bold;
+              display: block !important;
+              width: 33.33% !important;
+              -webkit-box-flex: 1 !important;
+              flex: 1 !important;
+              height: 44px !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              background: #2b2b2b !important;
+              color: #fff !important;
+              border: none !important;
+              border-right: 1px solid #444 !important;
+              font-size: 14px !important;
+              font-weight: bold !important;
             }
           }
 
@@ -294,6 +311,10 @@ jobs:
         run: |
           cat << 'EOF' > patch.js
           (function() {
+            window.requestAnimationFrame = function(cb) {
+              return setTimeout(cb, 65);
+            };
+
             if (window.HTMLCanvasElement) {
               var origGetContext = HTMLCanvasElement.prototype.getContext;
               HTMLCanvasElement.prototype.getContext = function(type) {
@@ -303,41 +324,24 @@ jobs:
               };
             }
 
-            function applyLegacyPatches() {
-              if (!window.Game || !Game.Init) {
-                setTimeout(applyLegacyPatches, 50);
-                return;
-              }
-
-              var origInit = Game.Init;
-              Game.Init = function() {
-                try {
-                  origInit.apply(this, arguments);
-                } catch (e) {
-                  window.location.href = 'cookie://error?' + encodeURIComponent('Game.Init crash: ' + e.message);
-                }
-                buildMobileTabs();
-              };
-
-              var origWriteSave = Game.WriteSave;
-              Game.WriteSave = function(exporting) {
-                var res = origWriteSave.apply(this, arguments);
-                if (!exporting) {
-                  window.location.href = 'cookie://save';
-                }
-                return res;
-              };
-
-              var bigCookie = document.getElementById('bigCookie');
-              if (bigCookie) {
-                bigCookie.ontouchstart = function(e) {
-                  e.preventDefault();
-                  Game.ClickCookie();
-                };
-              }
+            function sendNativeCommand(cmd) {
+              if (!document.body) return;
+              var iframe = document.createElement('iframe');
+              iframe.style.display = 'none';
+              iframe.src = cmd;
+              document.body.appendChild(iframe);
+              setTimeout(function() {
+                if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+              }, 100);
             }
 
             function buildMobileTabs() {
+              if (!document.body) return;
+              if (!document.body.classList.contains('tab-left') &&
+                  !document.body.classList.contains('tab-right') &&
+                  !document.body.classList.contains('tab-center')) {
+                document.body.classList.add('tab-left');
+              }
               if (document.getElementById('mobileTabBar')) return;
               var bar = document.createElement('div');
               bar.id = 'mobileTabBar';
@@ -351,10 +355,52 @@ jobs:
                 document.body.classList.remove('tab-right');
                 document.body.classList.remove('tab-center');
                 document.body.classList.add('tab-' + tab);
+                if (window.Game && Game.CalculateGains) Game.CalculateGains();
               };
-              window.setMobileTab('left');
             }
 
+            function applyLegacyPatches() {
+              buildMobileTabs();
+              if (!window.Game || !Game.Init) {
+                setTimeout(applyLegacyPatches, 50);
+                return;
+              }
+
+              Game.LoadMinigames = function() {};
+
+              var origInit = Game.Init;
+              Game.Init = function() {
+                try {
+                  origInit.apply(this, arguments);
+                } catch (e) {
+                  sendNativeCommand('cookie://error?' + encodeURIComponent('Game.Init crash: ' + e.message));
+                }
+                Game.fps = 18;
+                buildMobileTabs();
+              };
+
+              var isSaving = false;
+              var origWriteSave = Game.WriteSave;
+              Game.WriteSave = function(exporting) {
+                var res = origWriteSave.apply(this, arguments);
+                if (!exporting && !isSaving) {
+                  isSaving = true;
+                  sendNativeCommand('cookie://save');
+                  setTimeout(function() { isSaving = false; }, 500);
+                }
+                return res;
+              };
+
+              var bigCookie = document.getElementById('bigCookie');
+              if (bigCookie) {
+                bigCookie.ontouchstart = function(e) {
+                  e.preventDefault();
+                  Game.ClickCookie();
+                };
+              }
+            }
+
+            window.addEventListener('DOMContentLoaded', buildMobileTabs);
             window.addEventListener('orientationchange', function() {
               buildMobileTabs();
               if (window.Game && Game.CalculateGains) Game.CalculateGains();
@@ -390,10 +436,10 @@ jobs:
                   f.write(txt)
           EOF
 
-      - name: Commit updated files to repository
+      - name: Commit all updated files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@github.com"
           git add main.m mobile.css patch.js .github/workflows/build-ipa.yml
-          git commit -m "Add all-orientation rotation and 256MB canvas RAM cap"
+          git commit -m "Update main.m, mobile.css, patch.js, and build-ipa.yml"
           git push
