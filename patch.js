@@ -1,4 +1,10 @@
 (function() {
+  // Prevent iOS 6 UIWebView MediaToolbox crash when Cookie Clicker decodes snd/*.mp3 via webkitAudioContext
+  try {
+    window.AudioContext = undefined;
+    window.webkitAudioContext = undefined;
+  } catch (e) {}
+
   function applyLegacyPatches() {
     if (!window.Game || !Game.Init) {
       setTimeout(applyLegacyPatches, 100);
