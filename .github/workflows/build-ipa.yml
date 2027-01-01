@@ -14,14 +14,14 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y zip unzip curl git fakeroot clang make perl python3 xz-utils
+          sudo apt-get install -y zip unzip curl git fakeroot clang make perl python3 xz-utils imagemagick
 
       - name: Restore cached www/ folder
         id: cache-www
         uses: actions/cache/restore@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v12
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v13
 
       - name: Auto-fetch Cookie Clicker web files
         if: steps.cache-www.outputs.cache-hit != 'true'
@@ -40,7 +40,7 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Transpile JS to iOS 5 ES5 with Complete Polyfills
+      - name: Transpile JS to iOS 5 ES5 with Polyfills & Exact Line Inspector
         if: steps.cache-www.outputs.cache-hit != 'true'
         run: |
           npm install --no-save @babel/core @babel/cli @babel/preset-env
@@ -84,9 +84,17 @@ jobs:
           if (!Number.isNaN) { Number.isNaN = function(v) { return typeof v === 'number' && isNaN(v); }; }
           if (!Number.isInteger) { Number.isInteger = function(v) { return typeof v === 'number' && isFinite(v) && Math.floor(v) === v; }; }
           if (!Number.isFinite) { Number.isFinite = function(v) { return typeof v === 'number' && isFinite(v); }; }
-          window.onerror = function(msg, url, line, col, err) {
-            var file = (url || '').split('/').pop();
-            window.location.href = 'cookie://error?' + encodeURIComponent(msg + ' (' + file + ':' + line + ')');
+          window.onerror = function(msg, url, line) {
+            var file = (url || '').split('/').pop().split('?')[0];
+            var snippet = '';
+            try {
+              var x = new XMLHttpRequest();
+              x.open('GET', file, false);
+              x.send(null);
+              var lines = x.responseText.split('\n');
+              if (lines[line - 1]) snippet = '\nCode: ' + lines[line - 1].slice(0, 180);
+            } catch (e) {}
+            window.location.href = 'cookie://error?' + encodeURIComponent(msg + ' (' + file + ':' + line + ')' + snippet);
           };
           EOF
           cat << 'EOF' > babel.config.json
@@ -105,8 +113,6 @@ jobs:
             npx babel "$f" --config-file ./babel.config.json -o "$f.es5.js"
             mv "$f.es5.js" "$f"
           done
-          echo "=== LINES 108-118 OF MAIN.JS ==="
-          nl -ba www/main.js | sed -n '108,118p'
 
       - name: Inject polyfills, mobile CSS, viewport lock, and native bridges
         if: steps.cache-www.outputs.cache-hit != 'true'
@@ -121,7 +127,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v12
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v13
 
       - name: Restore cached Theos + SDK
         id: cache-theos
@@ -149,13 +155,19 @@ jobs:
           path: /home/runner/theos
           key: theos-ubuntu22-ios93-v1
 
-      - name: Compile Universal armv7 App
+      - name: Compile Universal armv7 App & Generate App Icons
         env:
           THEOS: /home/runner/theos
         run: |
           mkdir -p Resources/www
           cp -r www/* Resources/www/
           cp Info.plist Resources/Info.plist
+          if [ -f icon.png ]; then
+            convert icon.png -resize 57x57 Resources/Icon.png
+            convert icon.png -resize 114x114 Resources/Icon@2x.png
+            convert icon.png -resize 72x72 Resources/Icon-72.png
+            convert icon.png -resize 144x144 Resources/Icon-72@2x.png
+          fi
           make stage FINALPACKAGE=1
 
       - name: Create Valid Unsigned IPA
