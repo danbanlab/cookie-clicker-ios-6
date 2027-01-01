@@ -21,7 +21,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v24
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v25
 
       - name: Auto-fetch Cookie Clicker web files
         if: steps.cache-www.outputs.cache-hit != 'true'
@@ -41,11 +41,16 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Transpile JS to iOS 5 ES5 with Complete iOS 5/6 Polyfills
+      - name: Transpile JS to iOS 5 ES5 with Non-Enumerable iOS 5/6 Polyfills
         if: steps.cache-www.outputs.cache-hit != 'true'
         run: |
           npm install --no-save @babel/core @babel/cli @babel/preset-env
           cat << 'EOF' > www/polyfill.js
+          function _def(obj, prop, fn) {
+            if (obj && !obj[prop]) {
+              Object.defineProperty(obj, prop, { value: fn, writable: true, configurable: true, enumerable: false });
+            }
+          }
           window.bind = function(scope, fn) {
             var use = function() { return fn.apply(scope, arguments); };
             use.scope = scope;
@@ -69,8 +74,8 @@ jobs:
             window.Promise.resolve = function(v) { return { then: function(cb) { if (cb) cb(v); return this; }, catch: function() { return this; } }; };
             window.Promise.all = function(arr) { return window.Promise.resolve(arr || []); };
           }
-          if (window.HTMLImageElement && !window.HTMLImageElement.prototype.decode) {
-            window.HTMLImageElement.prototype.decode = function() { return window.Promise.resolve(); };
+          if (window.HTMLImageElement) {
+            _def(window.HTMLImageElement.prototype, 'decode', function() { return window.Promise.resolve(); });
           }
           if (!window.Set) {
             window.Set = function(arr) {
@@ -105,8 +110,8 @@ jobs:
           if (!window.fetch) { window.fetch = function() { return { then: function() { return this; }, catch: function() { return this; } }; }; }
           if (!window.AudioContext && window.webkitAudioContext) {
             window.AudioContext = window.webkitAudioContext;
-            if (window.webkitAudioContext.prototype && !window.webkitAudioContext.prototype.createGain && window.webkitAudioContext.prototype.createGainNode) {
-              window.webkitAudioContext.prototype.createGain = window.webkitAudioContext.prototype.createGainNode;
+            if (window.webkitAudioContext.prototype) {
+              _def(window.webkitAudioContext.prototype, 'createGain', window.webkitAudioContext.prototype.createGainNode);
             }
           }
           if (!('classList' in document.documentElement)) {
@@ -122,19 +127,19 @@ jobs:
               }
             });
           }
-          if (!Array.prototype.includes) { Array.prototype.includes = function(s, i) { return this.indexOf(s, i) !== -1; }; }
-          if (!Array.prototype.find) { Array.prototype.find = function(p, t) { for (var i = 0; i < this.length; i++) { if (p.call(t, this[i], i, this)) return this[i]; } }; }
-          if (!Array.prototype.findIndex) { Array.prototype.findIndex = function(p, t) { for (var i = 0; i < this.length; i++) { if (p.call(t, this[i], i, this)) return i; } return -1; }; }
-          if (!Array.prototype.fill) { Array.prototype.fill = function(v, s, e) { var l = this.length >>> 0; s = s >> 0; e = e === undefined ? l : e >> 0; for (var i = s < 0 ? Math.max(l + s, 0) : Math.min(s, l); i < (e < 0 ? Math.max(l + e, 0) : Math.min(e, l)); i++) this[i] = v; return this; }; }
-          if (!Array.prototype.flat) { Array.prototype.flat = function() { return [].concat.apply([], this); }; }
+          _def(Array.prototype, 'includes', function(s, i) { return this.indexOf(s, i) !== -1; });
+          _def(Array.prototype, 'find', function(p, t) { for (var i = 0; i < this.length; i++) { if (p.call(t, this[i], i, this)) return this[i]; } });
+          _def(Array.prototype, 'findIndex', function(p, t) { for (var i = 0; i < this.length; i++) { if (p.call(t, this[i], i, this)) return i; } return -1; });
+          _def(Array.prototype, 'fill', function(v, s, e) { var l = this.length >>> 0; s = s >> 0; e = e === undefined ? l : e >> 0; for (var i = s < 0 ? Math.max(l + s, 0) : Math.min(s, l); i < (e < 0 ? Math.max(l + e, 0) : Math.min(e, l)); i++) this[i] = v; return this; });
+          _def(Array.prototype, 'flat', function() { return [].concat.apply([], this); });
           if (!Array.from) { Array.from = function(a) { return Array.prototype.slice.call(a); }; }
-          if (!String.prototype.includes) { String.prototype.includes = function(s, i) { return this.indexOf(s, i) !== -1; }; }
-          if (!String.prototype.startsWith) { String.prototype.startsWith = function(s, i) { i = i || 0; return this.substr(i, s.length) === s; }; }
-          if (!String.prototype.endsWith) { String.prototype.endsWith = function(s, l) { if (l === undefined || l > this.length) l = this.length; return this.substring(l - s.length, l) === s; }; }
-          if (!String.prototype.repeat) { String.prototype.repeat = function(c) { var r = ''; for (var i = 0; i < c; i++) r += this; return r; }; }
-          if (!String.prototype.replaceAll) { String.prototype.replaceAll = function(f, r) { return this.split(f).join(r); }; }
-          if (!String.prototype.padStart) { String.prototype.padStart = function(l, p) { p = String(p || ' '); if (this.length >= l) return String(this); l = l - this.length; if (l > p.length) p += p.repeat(l / p.length); return p.slice(0, l) + String(this); }; }
-          if (!String.prototype.padEnd) { String.prototype.padEnd = function(l, p) { p = String(p || ' '); if (this.length >= l) return String(this); l = l - this.length; if (l > p.length) p += p.repeat(l / p.length); return String(this) + p.slice(0, l); }; }
+          _def(String.prototype, 'includes', function(s, i) { return this.indexOf(s, i) !== -1; });
+          _def(String.prototype, 'startsWith', function(s, i) { i = i || 0; return this.substr(i, s.length) === s; });
+          _def(String.prototype, 'endsWith', function(s, l) { if (l === undefined || l > this.length) l = this.length; return this.substring(l - s.length, l) === s; });
+          _def(String.prototype, 'repeat', function(c) { var r = ''; for (var i = 0; i < c; i++) r += this; return r; });
+          _def(String.prototype, 'replaceAll', function(f, r) { return this.split(f).join(r); });
+          _def(String.prototype, 'padStart', function(l, p) { p = String(p || ' '); if (this.length >= l) return String(this); l = l - this.length; if (l > p.length) p += p.repeat(l / p.length); return p.slice(0, l) + String(this); });
+          _def(String.prototype, 'padEnd', function(l, p) { p = String(p || ' '); if (this.length >= l) return String(this); l = l - this.length; if (l > p.length) p += p.repeat(l / p.length); return String(this) + p.slice(0, l); });
           if (!Object.assign) { Object.assign = function(t) { for (var i = 1; i < arguments.length; i++) { var s = arguments[i]; for (var k in s) { if (Object.prototype.hasOwnProperty.call(s, k)) t[k] = s[k]; } } return t; }; }
           if (!Object.values) { Object.values = function(o) { var r = []; for (var k in o) { if (Object.prototype.hasOwnProperty.call(o, k)) r.push(o[k]); } return r; }; }
           if (!Object.entries) { Object.entries = function(o) { var r = []; for (var k in o) { if (Object.prototype.hasOwnProperty.call(o, k)) r.push([k, o[k]]); } return r; }; }
@@ -198,7 +203,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: www
-          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v24
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v25
 
       - name: Restore cached Theos + SDK
         id: cache-theos
