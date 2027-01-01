@@ -139,6 +139,7 @@
     [[UIApplication sharedApplication] setStatusBarHidden:YES];
     self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
     self.vc = [[CookieViewController alloc] init];
+    self.vc.wantsFullScreenLayout = YES;
     self.window.rootViewController = self.vc;
     [self.window makeKeyAndVisible];
     return YES;
