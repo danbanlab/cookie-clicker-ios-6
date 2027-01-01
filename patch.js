@@ -14,6 +14,8 @@
       return;
     }
 
+    Game.LoadMinigames = function() {};
+
     var origInit = Game.Init;
     Game.Init = function() {
       try {
@@ -21,6 +23,7 @@
       } catch (e) {
         window.location.href = 'cookie://error?' + encodeURIComponent('Game.Init crash: ' + e.message);
       }
+      Game.fps = 25;
       buildMobileTabs();
     };
 
