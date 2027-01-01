@@ -12,92 +12,116 @@ html, body {
   overflow: hidden;
 }
 
-#topBar, #support, .adPlaceholder {
+#topBar, #support, .adPlaceholder, .separatorLeft, .separatorRight {
   display: none !important;
 }
 
-/* Portrait Mode (iPod touch / iPhone / iPad upright) */
-@media screen and (orientation: portrait) {
-  #wrapper, #game {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    width: 100% !important;
-    height: 100% !important;
-    min-width: 0 !important;
-    overflow: hidden !important;
-  }
-  .separatorLeft, .separatorRight {
-    display: none !important;
-  }
-  #sectionLeft, #sectionMiddle, #sectionRight {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 44px !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    height: auto !important;
-    margin: 0 !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
-    -webkit-overflow-scrolling: touch;
-    display: none;
-  }
-  body.tab-left #sectionLeft { display: block !important; }
-  body.tab-right #sectionRight { display: block !important; }
-  body.tab-center #sectionMiddle { display: block !important; }
-
-  #cookieAnchor {
-    position: absolute !important;
-    top: 50% !important;
-    left: 50% !important;
-    width: 256px !important;
-    height: 256px !important;
-    margin-left: -128px !important;
-    margin-top: -110px !important;
-  }
-
-  #mobileTabBar {
-    position: absolute !important;
-    bottom: 0 !important;
-    left: 0 !important;
-    right: 0 !important;
-    width: 100% !important;
-    height: 44px !important;
-    background: #1a1a1a !important;
-    border-top: 2px solid #666 !important;
-    display: -webkit-box !important;
-    display: flex !important;
-    z-index: 999999 !important;
-  }
-  #mobileTabBar button {
-    display: block !important;
-    width: 33.33% !important;
-    -webkit-box-flex: 1 !important;
-    flex: 1 !important;
-    height: 44px !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    background: #2b2b2b !important;
-    color: #fff !important;
-    border: none !important;
-    border-right: 1px solid #444 !important;
-    font-size: 14px !important;
-    font-weight: bold !important;
-  }
+#wrapper, #game {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
 }
 
-/* Landscape Mode (Home button Left or Right on iPod touch, iPhone, or iPad) */
-@media screen and (orientation: landscape) {
+#sectionLeft, #sectionMiddle, #sectionRight {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 44px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: auto !important;
+  margin: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch;
+  display: none;
+}
+
+body.tab-left #sectionLeft { display: block !important; }
+body.tab-right #sectionRight { display: block !important; }
+body.tab-center #sectionMiddle { display: block !important; }
+
+#cookieAnchor {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 256px !important;
+  height: 256px !important;
+  margin-left: -128px !important;
+  margin-top: -110px !important;
+}
+
+#bigCookie {
+  position: absolute !important;
+  width: 256px !important;
+  height: 256px !important;
+  left: 0 !important;
+  top: 0 !important;
+  margin: 0 !important;
+  background-image: url(img/perfectCookie.png) !important;
+  background-size: 256px 256px !important;
+}
+
+#mobileTabBar {
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  height: 44px !important;
+  background: #1a1a1a !important;
+  border-top: 2px solid #666 !important;
+  display: -webkit-box !important;
+  display: flex !important;
+  z-index: 999999 !important;
+}
+
+#mobileTabBar button {
+  display: block !important;
+  width: 33.33% !important;
+  -webkit-box-flex: 1 !important;
+  flex: 1 !important;
+  height: 44px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #2b2b2b !important;
+  color: #fff !important;
+  border: none !important;
+  border-right: 1px solid #444 !important;
+  font-size: 14px !important;
+  font-weight: bold !important;
+}
+
+/* iPad 1 / Tablet (>= 768px) */
+@media screen and (min-width: 768px) {
   #mobileTabBar {
     display: none !important;
   }
-  #game {
-    top: 0 !important;
+  #sectionLeft {
+    display: block !important;
+    width: 30% !important;
+    bottom: 0 !important;
+  }
+  #sectionMiddle {
+    display: block !important;
+    left: 30% !important;
+    right: 318px !important;
+    width: auto !important;
+    bottom: 0 !important;
+  }
+  #sectionRight {
+    display: block !important;
+    left: auto !important;
+    right: 0 !important;
+    width: 318px !important;
+    bottom: 0 !important;
   }
 }
