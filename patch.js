@@ -1,18 +1,7 @@
 (function() {
-  setTimeout(function() {
-    var loading = document.getElementById('loading');
-    if (loading && loading.style.display !== 'none') {
-      var info = 'typeof Game: ' + (typeof window.Game);
-      if (window.Game) {
-        info += '\nGame.ready: ' + Game.ready + '\nObjects: ' + (Game.ObjectsById ? Game.ObjectsById.length : 'none');
-      }
-      window.location.href = 'cookie://error?' + encodeURIComponent('Stuck on loading:\n' + info);
-    }
-  }, 4000);
-
   function applyLegacyPatches() {
     if (!window.Game || !Game.Init) {
-      setTimeout(applyLegacyPatches, 100);
+      setTimeout(applyLegacyPatches, 50);
       return;
     }
 
@@ -23,11 +12,6 @@
       } catch (e) {
         window.location.href = 'cookie://error?' + encodeURIComponent('Game.Init crash: ' + e.message);
       }
-      Game.prefs.fancy = 0;
-      Game.prefs.particles = 0;
-      Game.prefs.numbers = 0;
-      Game.prefs.milk = 0;
-      Game.prefs.cursors = 0;
       buildMobileTabs();
     };
 
