@@ -14,9 +14,17 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y zip unzip curl git fakeroot ldid clang
+          sudo apt-get install -y zip unzip curl git fakeroot clang make perl
+
+      - name: Cache transpiled www/ folder
+        id: cache-www
+        uses: actions/cache@v4
+        with:
+          path: www
+          key: cc-www-es5-${{ hashFiles('patch.js', 'mobile.css') }}-v1
 
       - name: Auto-fetch Cookie Clicker web files
+        if: steps.cache-www.outputs.cache-hit != 'true'
         run: |
           HOST="https://github.com"
           git clone --depth 1 "${HOST}/ozh/cookieclicker.git" cc_src
@@ -26,6 +34,7 @@ jobs:
           rm -f www/img/patreon.png www/img/discord.png www/img/steam.png
 
       - name: Inject polyfills, mobile CSS, viewport lock, and native bridges
+        if: steps.cache-www.outputs.cache-hit != 'true'
         run: |
           cp mobile.css www/mobile.css
           cp patch.js www/patch.js
@@ -34,11 +43,13 @@ jobs:
           sed -i 's|</body>|<script src="patch.js"></script></body>|' www/index.html
 
       - name: Setup Node.js
+        if: steps.cache-www.outputs.cache-hit != 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
       - name: Transpile JS to iOS 5 ES5 with Core-JS Polyfills
+        if: steps.cache-www.outputs.cache-hit != 'true'
         run: |
           npm install --no-save @babel/core @babel/cli @babel/preset-env core-js terser
           for f in www/*.js; do
@@ -77,4 +88,3 @@ jobs:
         with:
           name: CookieClicker-Universal-iOS5-6
           path: CookieClicker-Universal-iOS5-6.ipa
-
