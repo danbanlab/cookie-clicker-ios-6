@@ -4,19 +4,24 @@
 }
 
 html, body {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
+  position: relative !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
 }
 
-#topBar, #support, .adPlaceholder, .separatorLeft, .separatorRight {
+html body #topBar,
+html body #support,
+html body .adPlaceholder,
+html body .separatorLeft,
+html body .separatorRight {
   display: none !important;
 }
 
-#wrapper, #game {
+html body #wrapper,
+html body #game {
   position: absolute !important;
   top: 0 !important;
   left: 0 !important;
@@ -28,7 +33,9 @@ html, body {
   overflow: hidden !important;
 }
 
-#sectionLeft, #sectionMiddle, #sectionRight {
+html body #sectionLeft,
+html body #sectionMiddle,
+html body #sectionRight {
   position: absolute !important;
   top: 0 !important;
   left: 0 !important;
@@ -42,36 +49,60 @@ html, body {
   overflow-y: auto !important;
   overflow-x: hidden !important;
   -webkit-overflow-scrolling: touch;
-  display: none;
+  display: none !important;
 }
 
-body.tab-left #sectionLeft { display: block !important; }
-body.tab-right #sectionRight { display: block !important; }
-body.tab-center #sectionMiddle { display: block !important; }
+html body.tab-left #sectionLeft { display: block !important; }
+html body.tab-right #sectionRight { display: block !important; }
+html body.tab-center #sectionMiddle { display: block !important; }
 
-#cookieAnchor {
-  position: absolute !important;
-  top: 50% !important;
-  left: 50% !important;
-  width: 256px !important;
-  height: 256px !important;
-  margin-left: -128px !important;
-  margin-top: -110px !important;
+html body #bakeryNameAnchor {
+  position: relative !important;
+  top: 8px !important;
+  left: 0 !important;
+  width: 100% !important;
+  text-align: center !important;
 }
 
-#bigCookie {
+html body #cookies {
+  position: relative !important;
+  top: 16px !important;
+  left: 0 !important;
+  width: 100% !important;
+  text-align: center !important;
+}
+
+html body #cookieAnchor {
+  position: relative !important;
+  top: 28px !important;
+  left: 0 !important;
+  width: 220px !important;
+  height: 220px !important;
+  margin: 0 auto !important;
+  z-index: 50 !important;
+}
+
+html body #bigCookie {
   position: absolute !important;
-  width: 256px !important;
-  height: 256px !important;
+  width: 220px !important;
+  height: 220px !important;
   left: 0 !important;
   top: 0 !important;
   margin: 0 !important;
+  z-index: 60 !important;
   background-image: url(img/perfectCookie.png) !important;
-  background-size: 256px 256px !important;
+  background-size: 220px 220px !important;
 }
 
-#mobileTabBar {
-  position: absolute !important;
+html body #cookieCanvas,
+html body #cookieShine,
+html body #particles,
+html body #sparkles {
+  pointer-events: none !important;
+}
+
+html body #mobileTabBar {
+  position: fixed !important;
   bottom: 0 !important;
   left: 0 !important;
   right: 0 !important;
@@ -84,7 +115,7 @@ body.tab-center #sectionMiddle { display: block !important; }
   z-index: 999999 !important;
 }
 
-#mobileTabBar button {
+html body #mobileTabBar button {
   display: block !important;
   width: 33.33% !important;
   -webkit-box-flex: 1 !important;
@@ -102,22 +133,22 @@ body.tab-center #sectionMiddle { display: block !important; }
 
 /* iPad 1 / Tablet (>= 768px) */
 @media screen and (min-width: 768px) {
-  #mobileTabBar {
+  html body #mobileTabBar {
     display: none !important;
   }
-  #sectionLeft {
+  html body #sectionLeft {
     display: block !important;
     width: 30% !important;
     bottom: 0 !important;
   }
-  #sectionMiddle {
+  html body #sectionMiddle {
     display: block !important;
     left: 30% !important;
     right: 318px !important;
     width: auto !important;
     bottom: 0 !important;
   }
-  #sectionRight {
+  html body #sectionRight {
     display: block !important;
     left: auto !important;
     right: 0 !important;
